@@ -1,6 +1,6 @@
 {
   "name": "opencode-sidebar-dividers",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Persistent dividers for the OpenCode session sidebar (TUI + Rune GUI).",
   "type": "module",
   "repository": {
@@ -15,5 +15,10 @@
     "gui",
     "tui.tsx",
     "tui"
-  ]
+  ],
+  "scripts": {
+    "test": "node tests/test-contract.mjs && node tests/test-package.mjs && node tests/test-gui.mjs && node tests/test-tui-model.mjs",
+    "typecheck:gui": "node tests/typecheck-gui.mjs",
+    "stage:gui": "node tools/stage-gui.mjs"
+  }
 }

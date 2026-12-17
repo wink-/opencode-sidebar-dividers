@@ -1,0 +1,3 @@
+# Build output staged for copying to a Desktop machine (see docs/setup.md).
+/dist/
+/node_modules/

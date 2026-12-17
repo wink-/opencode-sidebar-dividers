@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import vm from "node:vm"
+import { loadContract } from "./contract.mjs"
 
 function loadCommonJS(rel) {
   const file = fileURLToPath(new URL(rel, import.meta.url))
@@ -60,9 +61,14 @@ const model = loadCommonJS("../gui/model.js")
 }
 
 // GUI plugin harness test
+//
+// The mock host is strict. Every `ui.*` props object, spec object, service member and enum value
+// goes through tests/contract.mjs, which accepts only what the targeted OpenCode release declares.
+// A permissive mock is how `onContextMenu` on `ui.row` passed here while Desktop ignored it.
 async function runGuiHarness() {
   const file = fileURLToPath(new URL("../gui/init.js", import.meta.url))
   const code = readFileSync(file, "utf8")
+  const contract = loadContract()
   const logs = []
   const toasts = []
   const opened = []
@@ -89,10 +95,73 @@ async function runGuiHarness() {
   const routedChanged = sig()
   const storeChanged = sig()
 
+  // Names the plugin's call site in a contract violation, such as `gui/init.js:251`.
+  function site() {
+    const frame = new Error().stack.split("\n").find((line) => line.includes("/gui/init.js:"))
+    const at = frame && /init\.js:(\d+:\d+)/.exec(frame)
+    return at ? `gui/init.js:${at[1]}` : "gui/init.js"
+  }
+
   function createContext() {
     const commands = []
     const slots = []
-    const ctx = {
+    const services = (name) => {
+      if (name === "Sessions") {
+        return {
+          List(options) {
+            if (options) contract.spec("sessionList", options, site())
+            const list = options && options.server ? sessions.filter((s) => s.serverId === options.server) : sessions
+            return list.slice()
+          },
+          Routed: () => routed,
+          Changed: sessionsChanged,
+          RoutedChanged: routedChanged,
+        }
+      }
+      if (name === "Store") {
+        return {
+          Value() {
+            return {
+              Get: () => persisted,
+              Set: (value) => { persisted = JSON.parse(JSON.stringify(value)); version++; storeChanged.Fire(value) },
+              Version: () => version,
+              Changed: storeChanged,
+            }
+          },
+        }
+      }
+      if (name === "Menu") {
+        return {
+          async OpenAsync(spec) {
+            contract.spec("menuOpen", spec, site())
+            for (const item of spec.items || []) contract.spec("menuEntry", item, site())
+            opened.push(spec)
+            return menuPicks.length ? menuPicks.shift() : null
+          },
+        }
+      }
+      if (name === "Dialog") {
+        return {
+          async PromptAsync(spec) { contract.spec("dialogPrompt", spec, site()); dialogLines.push(spec); return promptAnswers.length ? promptAnswers.shift() : null },
+          async ConfirmAsync(spec) { contract.spec("dialogConfirm", spec, site()); dialogLines.push(spec); return confirmAnswers.length ? confirmAnswers.shift() : false },
+        }
+      }
+      if (name === "Toast") {
+        return {
+          Info: (...a) => toasts.push(["info", ...a]),
+          Success: (...a) => toasts.push(["success", ...a]),
+          Error: (...a) => toasts.push(["error", ...a]),
+          Show: (spec) => toasts.push([spec.variant || "default", spec.title, spec.message]),
+        }
+      }
+      if (name === "Tabs") return { Open: (spec) => { contract.spec("tabOpen", spec, site()); opened.push(spec); return "tab_1" } }
+      if (name === "System") {
+        let next = 0
+        return { Now: () => 1000 + version, RandomId: () => `id-${++next}` }
+      }
+      throw new Error(`missing service ${name}`)
+    }
+    const base = {
       id: "opencode-sidebar-dividers",
       contract: "1.21",
       CreateSignal() {
@@ -101,81 +170,42 @@ async function runGuiHarness() {
         return { ...s, Version: () => v, Fire(...args) { v++; s.Fire(...args) } }
       },
       GetService(name) {
-        if (name === "Sessions") {
-          return {
-            List(options) {
-              const list = options && options.server ? sessions.filter((s) => s.serverId === options.server) : sessions
-              return list.slice()
-            },
-            Routed: () => routed,
-            Changed: sessionsChanged,
-            RoutedChanged: routedChanged,
-          }
-        }
-        if (name === "Store") {
-          return {
-            Value() {
-              return {
-                Get: () => persisted,
-                Set: (value) => { persisted = JSON.parse(JSON.stringify(value)); version++; storeChanged.Fire(value) },
-                Version: () => version,
-                Changed: storeChanged,
-              }
-            },
-          }
-        }
-        if (name === "Menu") {
-          return {
-            async OpenAsync(spec) {
-              opened.push(spec)
-              return menuPicks.length ? menuPicks.shift() : null
-            },
-          }
-        }
-        if (name === "Dialog") {
-          return {
-            async PromptAsync(spec) { dialogLines.push(spec); return promptAnswers.length ? promptAnswers.shift() : null },
-            async ConfirmAsync(spec) { dialogLines.push(spec); return confirmAnswers.length ? confirmAnswers.shift() : false },
-          }
-        }
-        if (name === "Toast") {
-          return {
-            Info: (...a) => toasts.push(["info", ...a]),
-            Success: (...a) => toasts.push(["success", ...a]),
-            Error: (...a) => toasts.push(["error", ...a]),
-            Show: (spec) => toasts.push([spec.variant || "default", spec.title, spec.message]),
-          }
-        }
-        if (name === "Tabs") return { Open: (spec) => { opened.push(spec); return "tab_1" } }
-        if (name === "System") {
-          let next = 0
-          return { Now: () => 1000 + version, RandomId: () => `id-${++next}` }
-        }
-        throw new Error(`missing service ${name}`)
+        return contract.service(name, services(name), site())
       },
-      AddSlot(spec) { slots.push(spec); return { Withdraw() {} } },
-      AddCommand(spec) { commands.push(spec); return { Withdraw() {} } },
+      AddSlot(spec) {
+        contract.spec("slot", spec, site())
+        slots.push(spec)
+        return { Withdraw() {} }
+      },
+      AddCommand(spec) {
+        contract.spec("command", spec, site())
+        if (spec.slash) contract.spec("slash", spec.slash, site())
+        commands.push(spec)
+        return { Withdraw() {} }
+      },
     }
-    return { ctx, commands, slots }
+    return { ctx: contract.context(base, "gui/init.js"), commands, slots }
   }
 
   const ui = new Proxy(
     {},
     {
-      get(_target, prop) {
-        if (prop === "hex") return (c) => c
-        if (prop === "each") return (items, key, ver, build) => items.map((item, i) => build(item, i))
-        return (props, ...args) => {
-          if (prop === "text") {
-            const content = args.length ? args[0] : props
-            const style = args.length > 1 ? args[1] : args.length === 1 ? {} : props
-            return { type: "text", content, props: style || {} }
+      get(_target, name) {
+        if (typeof name !== "string") return undefined
+        if (name === "hex") return (color) => color
+        if (name === "each") return (items, key, version, build) => items.map((item, i) => build(item, i))
+        return (first, ...args) => {
+          const where = site()
+          // `ui.text(content, props, ...args)` takes its props second; every other node first.
+          if (name === "text") {
+            const props = args.length ? args[0] : {}
+            contract.ui("text", props, where)
+            return { type: "text", content: first, props: props || {}, args: args.slice(1) }
           }
-          if (prop === "button" || prop === "iconButton" || prop === "divider" || prop === "spacer") {
-            return { type: String(prop), props: props || {}, children: [] }
-          }
-          const children = Array.isArray(args[args.length - 1]) ? args[args.length - 1] : Array.isArray(props) ? props : []
-          return { type: String(prop), props: args.length ? props || {} : {}, children }
+          const props = first && typeof first === "object" && !Array.isArray(first) ? first : {}
+          contract.ui(name, props, where)
+          const children = Array.isArray(args[args.length - 1]) ? args[args.length - 1] : Array.isArray(first) ? first : []
+          return { type: name, props, children }
         }
       },
     },
@@ -218,18 +248,50 @@ async function runGuiHarness() {
     for (const child of node.children || []) out.push(...find(child, type))
     return out
   }
+  // The session, divider and gap rows, by key prefix. Each is a frame laid out as a row.
+  function rows(tree, prefix) {
+    const found = find(tree, "frame").filter((node) => String(node.props.key || "").startsWith(prefix))
+    assert.ok(found.length > 0, `no ${prefix} rows rendered`)
+    for (const node of find(tree, "frame")) {
+      assert.equal(node.props.direction, "row", `${node.props.key}: a frame stacks as a column unless its direction is "row"`)
+    }
+    return found
+  }
+  // `ui.row` takes no `onContextMenu`, so nothing rendered as a plain row may rely on it.
+  function assertRowsHaveNoContextMenu(tree) {
+    for (const node of find(tree, "row")) {
+      assert.equal(node.props.onContextMenu, undefined, `${node.props.key}: Desktop ignores onContextMenu on ui.row`)
+    }
+  }
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-  // Initial render has both sessions and no dividers.
+  // Regression. Contract 1.21 declares `onContextMenu` on `UiFrameProps` (since 1.15), not on
+  // `UiBoxProps`. The first version of this plugin put it on `ui.row`, where the host logs a
+  // warning and drops it, so no right-click menu could ever open.
+  assert.throws(() => ui.row({ key: "x", onContextMenu() {} }, []), /UiBoxProps has no "onContextMenu"/)
+  assert.throws(() => ui.row({ key: "x", direction: "row" }, []), /UiBoxProps has no "direction"/)
+  assert.doesNotThrow(() => ui.frame({ direction: "row", key: "x", onContextMenu() {} }, []))
+  assert.throws(() => ui.frame({ direction: "sideways" }, []), /ui\.frame\.direction must be one of "col", "row", "box", not "sideways"/)
+  assert.throws(() => ui.row({ key: "x", onPress() {}, rol: "button" }, []), /UiBoxProps has no "rol"/)
+
+  // Initial render has both sessions, three gaps and no dividers.
   let tree = render()
-  let rows = find(tree, "row")
-  const sessionRows = rows.filter((r) => String(r.props.key || "").startsWith("sd-session-"))
-  assert.equal(sessionRows.length, 2)
-  const gapRows = rows.filter((r) => String(r.props.key || "").startsWith("sd-gap-"))
+  let sessionRows = rows(tree, "sd-session-")
+  assert.deepEqual(sessionRows.map((r) => r.props.key), ["sd-session-s2", "sd-session-s1"])
   assert.deepEqual(
-    gapRows.map((r) => r.props.key),
+    rows(tree, "sd-gap-").map((r) => r.props.key),
     ["sd-gap-top", "sd-gap-s2::s1", "sd-gap-s1::bottom"],
   )
+  assert.equal(find(tree, "frame").filter((node) => String(node.props.key || "").startsWith("sd-divider-")).length, 0)
+  for (const row of sessionRows) {
+    assert.equal(typeof row.props.onPress, "function", `${row.props.key} opens the session`)
+    assert.equal(typeof row.props.onContextMenu, "function", `${row.props.key} takes a right-click`)
+  }
+  for (const gap of rows(tree, "sd-gap-")) {
+    assert.equal(typeof gap.props.onPress, "function", `${gap.props.key} takes a click`)
+    assert.equal(typeof gap.props.onContextMenu, "function", `${gap.props.key} takes a right-click`)
+  }
+  assertRowsHaveNoContextMenu(tree)
 
   // Right-click the newest session -> insert divider before.
   assert.equal(sessionRows[0].props.key, "sd-session-s2")
@@ -246,8 +308,7 @@ async function runGuiHarness() {
 
   // Divider renders between rows; right-click rename it.
   tree = render()
-  rows = find(tree, "row")
-  const dividerRows = rows.filter((r) => String(r.props.key || "").startsWith("sd-divider-"))
+  let dividerRows = rows(tree, "sd-divider-")
   assert.equal(dividerRows.length, 1)
   assert.equal(dividerRows[0].props.label, "Divider")
   menuPicks = ["rename"]
@@ -259,8 +320,7 @@ async function runGuiHarness() {
 
   // Labeled insert via right-click first session -> after.
   tree = render()
-  rows = find(tree, "row")
-  const sessionRows2 = rows.filter((r) => String(r.props.key || "").startsWith("sd-session-"))
+  const sessionRows2 = rows(tree, "sd-session-")
   menuPicks = ["labeled-after"]
   promptAnswers = ["Personal"]
   sessionRows2[0].props.onContextMenu({ x: 1, y: 2 })
@@ -278,7 +338,7 @@ async function runGuiHarness() {
 
   // Clicking a gap row inserts a divider in that gap (bottom gap anchors after the last session).
   tree = render()
-  const currentGaps = find(tree, "row").filter((r) => String(r.props.key || "").startsWith("sd-gap-"))
+  const currentGaps = rows(tree, "sd-gap-")
   assert.equal(currentGaps.length, 3)
   menuPicks = ["insert"]
   currentGaps[2].props.onPress({ x: 7, y: 8 })
@@ -288,7 +348,7 @@ async function runGuiHarness() {
   assert.equal(persisted.scopes.local[3].position, "after")
   // Right-clicking the top gap anchors before the first session.
   tree = render()
-  const topGap = find(tree, "row").find((r) => r.props.key === "sd-gap-top")
+  const topGap = rows(tree, "sd-gap-").find((r) => r.props.key === "sd-gap-top")
   menuPicks = ["labeled"]
   promptAnswers = ["Top"]
   topGap.props.onContextMenu({ x: 9, y: 10 })
@@ -301,8 +361,7 @@ async function runGuiHarness() {
 
   // Left-click opens the session tab.
   tree = render()
-  const clickable = find(tree, "row").filter((r) => String(r.props.key || "").startsWith("sd-session-"))
-  clickable[1].props.onPress({})
+  rows(tree, "sd-session-")[1].props.onPress({})
   assert.equal(opened.at(-1).sessionId, "s1")
 
   // Simulate an app restart: new window/context loads the persisted store and renders the same dividers.
@@ -310,22 +369,22 @@ async function runGuiHarness() {
   const beforeVersion = version
   container.module.exports.__setup(second.ctx)
   const tree2 = second.slots[0].render(view, { server: "local", directory: "/a" })
-  const rows2 = find(tree2, "row").filter((r) => String(r.props.key || "").startsWith("sd-divider-"))
-  assert.equal(rows2.length, 5)
+  assert.equal(rows(tree2, "sd-divider-").length, 5)
+  assertRowsHaveNoContextMenu(tree2)
   assert.ok(version >= beforeVersion)
 
   // Divider context menu remove with confirmation.
   tree = render()
-  const drow = find(tree, "row").filter((r) => String(r.props.key || "").startsWith("sd-divider-"))[0]
+  dividerRows = rows(tree, "sd-divider-")
   menuPicks = ["remove"]
   confirmAnswers = [true]
-  drow.props.onContextMenu({ x: 3, y: 4 })
+  dividerRows[0].props.onContextMenu({ x: 3, y: 4 })
   await flush()
   await flush()
   assert.equal(persisted.scopes.local.length, 4)
 
   assert.ok(logs.some((line) => line.includes("[sidebar-dividers] loaded")))
-  console.log("gui harness tests passed")
+  console.log(`gui harness tests passed (${contract.label})`)
 }
 
 await runGuiHarness()

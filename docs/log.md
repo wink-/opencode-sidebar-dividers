@@ -22,3 +22,7 @@ status: stable
 - Wrote README and docs.
 - Added GitHub install instructions and verified installation from `github:wink-/opencode-sidebar-dividers`.
 - Renamed plugin/repo to `opencode-sidebar-dividers`; added explicit clickable/right-clickable `+` gap rows anywhere in the sidebar (top, between sessions, bottom) for GUI and TUI and expanded model/harness tests.
+- Investigated why the section does not appear in the user's native Desktop, which is attached to the remote streetcats server. The nginx access log, the v2.6.3 Desktop source and the docs agree: Desktop loads package GUI plugins from its own local server only and never fetches `/api/plugin/gui` from a remote server.
+- Type-checked `gui/*.js` against the v2.6.3 declarations and found `onContextMenu` on `ui.row`, where it is an unknown key that Desktop ignores. Fixed by rendering the session, divider and gap rows as `ui.frame({ direction: "row" })`; bumped the plugin to 0.1.1.
+- Made the GUI harness contract-strict: `tests/contract.mjs` with an allowlist generated from the real declarations by `tests/tools/extract-contract.mjs`. Added `tests/test-contract.mjs`, `tests/test-package.mjs`, the optional `tests/typecheck-gui.mjs`, and `tools/stage-gui.mjs`; `npm test` runs the suite.
+- Corrected the docs: GitHub installation and updating, the remote-server Desktop limitation, the local folder route with Windows steps, and the `onContextMenu` finding.

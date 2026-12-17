@@ -9,7 +9,8 @@ The plugin ships two parts:
 
 ## Important limitations
 
-- **OpenCode Web (Rune WASM) v2.6.3 does not load external `./gui-experimental` plugins.** In v2.6.3 the wasm build's sidecar GUI discovery is a no-op and the web app only fetches built-in `plugins/*.psbcpack` packs. The GUI part therefore loads in native OpenCode Desktop (the app that reads `/api/plugin/gui`), not in the browser UI served on `127.0.0.1:3010`.
+- **OpenCode Web (Rune WASM) v2.6.3 does not load external `./gui-experimental` plugins.** In v2.6.3 the wasm build's sidecar GUI discovery is a no-op and the web app only fetches built-in `plugins/*.psbcpack` packs. The GUI part loads only in native OpenCode Desktop.
+- **Native Desktop loads package GUI plugins from its own local server only.** A window attached to a remote server (such as `opencode.streetcats.tech`) never asks that server for the GUI part; Desktop logs "GUI plugins on remote servers are not supported; only local sidecar GUI plugins run in OpenCode Desktop." and shows nothing. Installing the plugin on the remote server is enough for the TUI only. To get the section in a window on a remote server, copy the `gui/` folder to the Desktop machine: see [Use (OpenCode Desktop)](#use-opencode-desktop--rune-native).
 - **No host session-list row context-menu API exists.** The GUI plugin API has no menu name for sidebar session rows, so the GUI part renders a plugin-owned session list in `sidebar.section`. Right-click works on that list's session rows/gaps and divider rows, not on the host's own session rows.
 - **TUI has no host session-list slot or native menu primitive.** The TUI part renders a plugin-owned session list in `sidebar.content`; right-click opens a `dialog.select` action chooser. Keyboard commands in `Ctrl+P` and `/divider-*` slash commands provide the same actions.
 - GUI and TUI storage are separate and are not synchronized with each other.
@@ -37,19 +38,31 @@ Dividers persist to:
 
 ## Use (OpenCode Desktop / Rune native)
 
-On a machine running the native OpenCode Desktop app with this server/config, the GUI part adds a **SIDEBAR DIVIDERS** section in the left sidebar with the same session list, visible `+` gap rows at the top, between every session, and at the bottom, right-click/click menus at the pointer, labeled/unlabeled dividers, and rename/remove dialogs. Persistence uses the app's `Store` (`dividers` store, outside session data).
+The GUI part adds a **SIDEBAR DIVIDERS** section in the left sidebar: the same session list, `+` gap rows at the top, between every session, and at the bottom, click and right-click menus, labeled and unlabeled dividers, and rename/remove dialogs. Persistence uses the app's `Store` (`dividers` store, outside session data).
 
-## Install from GitHub (including Windows Desktop)
+Desktop loads package GUI plugins from its own local server only, so for a window on a remote server use the **local folder route**: copy this repository's `gui/` folder to the Desktop machine as `<data>/plugins/opencode-sidebar-dividers/`, holding `plugin.toml`, `init.js` and `model.js`.
+
+| Desktop machine | `<data>` | Folder to create |
+| --- | --- | --- |
+| Windows | `%APPDATA%\rune-opencode` | `%APPDATA%\rune-opencode\plugins\opencode-sidebar-dividers\` |
+| macOS | `~/Library/Application Support/rune-opencode` | `~/Library/Application Support/rune-opencode/plugins/opencode-sidebar-dividers/` |
+| Linux | the XDG data directory (its name was not verified here) | `<data>/plugins/opencode-sidebar-dividers/` |
+
+Then restart Desktop and choose **Enable** when it asks on the first run. `opencode-desktop --plugin-dir <folder>` runs a folder for one launch without asking, and `opencode-desktop --plugin-index` prints every plugin, where it runs from, its state, and what it contributed.
+
+The section lists the sessions of the server the window shows, so a locally installed GUI part should also cover a remote server's sessions. That follows from the v2.6.3 source and is not yet verified on a real Desktop. Step-by-step Windows instructions: [docs/setup.md](docs/setup.md#desktop-gui-on-a-remote-server-windows).
+
+## Install from GitHub
 
 Repository: `https://github.com/wink-/opencode-sidebar-dividers`
 
-On the machine that runs OpenCode Desktop (Windows/macOS/Linux), either:
+On the machine that runs the OpenCode server (for the TUI part), or on the machine where OpenCode Desktop's **own** server runs (for the GUI part in windows on that server), either:
 
 ```bash
 opencode plugin add github:wink-/opencode-sidebar-dividers
 ```
 
-or add the GitHub package specifier to the global `opencode.jsonc` (`%USERPROFILE%\.config\opencode\opencode.jsonc` on Windows):
+or add the GitHub package specifier to that machine's global `opencode.jsonc` (`%USERPROFILE%\.config\opencode\opencode.jsonc` on Windows):
 
 ```jsonc
 {
@@ -57,27 +70,31 @@ or add the GitHub package specifier to the global `opencode.jsonc` (`%USERPROFIL
 }
 ```
 
-Restart OpenCode Desktop, then check **Settings > Extensions > Plugins** for `opencode-sidebar-dividers` and enable/reload it. Desktop loads GUI plugins from its local own server/config, not from a remote server.
+A bare repository specifier stays on the commit it installed. After a fix lands on `main`, move to it with `opencode plugin update github:wink-/opencode-sidebar-dividers` and confirm with `opencode plugin list`. For the GUI part in Desktop, select the app's own server and check **Settings > Extensions > Plugins** for `opencode-sidebar-dividers`, then enable it.
 
 ## Files and config
 
-- Plugin package (GitHub `opencode-sidebar-dividers`): `/home/ubuntu/projects/experiments/opencode-session-dividers` (local directory keeps its original name)
-- Global config: `/home/ubuntu/.config/opencode/opencode.jsonc` — added:
+- Source repository (GitHub `wink-/opencode-sidebar-dividers`): `/home/ubuntu/projects/experiments/opencode-session-dividers` (the local directory keeps its original name).
+- The streetcats server installs the package from GitHub. Its global config `/home/ubuntu/.config/opencode/opencode.jsonc` has:
 
   ```jsonc
   "plugins": [
-    "/home/ubuntu/projects/experiments/opencode-session-dividers"
+    "github:wink-/opencode-sidebar-dividers"
   ]
   ```
 
+  The package is cached under `~/.cache/opencode/npm/git-opencode-sidebar-dividers-*/`, so edits in the source directory do not reach the server until they are pushed and updated.
 - No changes to `cli.json` or the existing herdr plugins. `opencode plugin list` shows `opencode-sidebar-dividers` alongside `herdr.opencode`.
 
 ## Tests
 
 ```bash
-node tests/test-gui.mjs
-node tests/test-tui-model.mjs
+npm test                                   # all four test files
+node tests/test-gui.mjs                    # GUI model + a strict mock host
+node tests/test-contract.mjs               # the contract allowlist and the tool that writes it
+node tests/test-package.mjs                # package layout and plugin.toml
+node tests/test-tui-model.mjs              # TUI model
 /home/ubuntu/.opencode/bin/opencode plugin list
 ```
 
-See [docs/index.md](docs/index.md) for setup, architecture, status, notes, and log.
+The GUI harness checks every `ui.*` props object, spec object, service member and enum value against `tests/contracts/opencode-plugin-contract.v2.6.3.json`, which is generated from the release's real `opencode.d.ts`. For the full check, type-check against that file with `node tests/typecheck-gui.mjs --dts <opencode.d.ts>`. `npm run stage:gui` writes a copy-ready GUI folder and zip under `dist/`. See [docs/index.md](docs/index.md) for setup, architecture, status, notes, and log.

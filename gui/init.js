@@ -181,6 +181,7 @@ module.exports = plugin.defineWindow((ctx) => {
     task.spawn(async () => {
       const first = sessions[0]
       const last = sessions[sessions.length - 1]
+      /** @type {MenuEntry[]} */
       const items = []
       if (first) items.push({ id: "top", title: "Insert divider at top" })
       if (last) items.push({ id: "end", title: "Insert divider at end" })
@@ -215,8 +216,17 @@ module.exports = plugin.defineWindow((ctx) => {
     try {
       Tabs.Open({ sessionId: session.id, server: session.serverId, focus: true })
     } catch (error) {
-      Toast.Info("Could not open session", String(error && error.message ? error.message : error))
+      const err = /** @type {any} */ (error)
+      Toast.Info("Could not open session", String(err && err.message ? err.message : err))
     }
+  }
+
+  // A row that takes a right-click. `onContextMenu` is declared on `UiFrameProps` only
+  // (contract 1.15+), not on `UiBoxProps`: on `ui.row` the host logs a warning and ignores it,
+  // so the menu would never open. These rows are therefore frames laid out as a row; without
+  // `border` a frame reserves no border room.
+  function contextRow(props, children) {
+    return ui.frame({ direction: "row", ...props }, children)
   }
 
   function dividerRow(view, scope, divider) {
@@ -235,7 +245,7 @@ module.exports = plugin.defineWindow((ctx) => {
       )
       children.push(ui.box({ h: 1, grow: 1, fill: "border-base", opacity: 0.9 }))
     }
-    return ui.row(
+    return contextRow(
       {
         key: `sd-divider-${divider.id}`,
         w: "full",
@@ -256,7 +266,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
   function sessionRow(view, scope, session, routedId) {
     const selected = routedId === session.id
-    return ui.row(
+    return contextRow(
       {
         key: `sd-session-${session.id}`,
         w: "full",
@@ -288,7 +298,7 @@ module.exports = plugin.defineWindow((ctx) => {
   }
 
   function gapRow(view, scope, gap) {
-    return ui.row(
+    return contextRow(
       {
         key: `sd-gap-${gap.key}`,
         w: "full",
