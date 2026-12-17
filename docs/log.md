@@ -20,3 +20,4 @@ status: stable
 - Added and ran model/GUI-harness tests (`tests/test-gui.mjs`, `tests/test-tui-model.mjs`).
 - Tested live TUI in tmux with a temporary session: sidebar rendered, palette commands inserted unlabeled/labeled dividers before/after, rename and remove persisted to the TUI JSON file, restart restored dividers. Cleaned up temporary session, tab entry, and test storage file.
 - Wrote README and docs.
+- Added GitHub install instructions and verified installation from `github:wink-/opencode-session-dividers`.

@@ -68,7 +68,21 @@ Delete that file to clear TUI dividers (does not affect sessions).
 
 ## Desktop GUI usage
 
-In native OpenCode Desktop using this global config, the left sidebar gets a **SESSION DIVIDERS** section. Right-click session rows/gaps or divider rows for the menu. Persistence uses the app's `dividers` Store; clearing it is done through the app's plugin store removal (or removing the plugin entry).
+In native OpenCode Desktop, install from GitHub on the machine running Desktop:
+
+```bash
+opencode plugin add github:wink-/opencode-session-dividers
+```
+
+or configure it in that machine's global `opencode.jsonc`:
+
+```jsonc
+{
+  "plugins": ["github:wink-/opencode-session-dividers"]
+}
+```
+
+Restart Desktop and check **Settings > Extensions > Plugins**, then enable/reload `opencode-session-dividers`. The left sidebar gets a **SESSION DIVIDERS** section. Right-click session rows/gaps or divider rows for the menu. Persistence uses the app's `dividers` Store; clearing it is done through the app's plugin store removal (or removing the plugin entry).
 
 ## Known platform limit
 

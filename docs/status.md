@@ -25,6 +25,7 @@ Implemented and installed (2026-12-17). Both parts are active in the server plug
   - Live TUI via tmux: plugin loaded (`plugins=16`), sidebar renders sessions/dividers, palette commands inserted before/after/labeled, rename updated file, remove updated file, TUI restart retained divider, then test artifacts cleaned up.
   - GUI manifest validated against `@opencode/plugin@2.6.3` schema; server `/api/plugin/gui` returns valid descriptor.
   - User's existing 7 root sessions were left untouched; temporary test session deleted.
+- Published package to GitHub (`wink-/opencode-session-dividers`) for install via `opencode plugin add github:wink-/opencode-session-dividers`.
 
 ## Not verifiable here
 

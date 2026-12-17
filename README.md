@@ -39,6 +39,26 @@ Dividers persist to:
 
 On a machine running the native OpenCode Desktop app with this server/config, the GUI part adds a **SESSION DIVIDERS** section in the left sidebar with the same session list, right-click menus at the pointer, labeled/unlabeled dividers, and rename/remove dialogs. Persistence uses the app's `Store` (`dividers` store, outside session data).
 
+## Install from GitHub (including Windows Desktop)
+
+Repository: `https://github.com/wink-/opencode-session-dividers`
+
+On the machine that runs OpenCode Desktop (Windows/macOS/Linux), either:
+
+```bash
+opencode plugin add github:wink-/opencode-session-dividers
+```
+
+or add the GitHub package specifier to the global `opencode.jsonc` (`%USERPROFILE%\.config\opencode\opencode.jsonc` on Windows):
+
+```jsonc
+{
+  "plugins": ["github:wink-/opencode-session-dividers"]
+}
+```
+
+Restart OpenCode Desktop, then check **Settings > Extensions > Plugins** for `opencode-session-dividers` and enable/reload it. Desktop loads GUI plugins from its local own server/config, not from a remote server.
+
 ## Files and config
 
 - Plugin package: `/home/ubuntu/projects/experiments/opencode-session-dividers`

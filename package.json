@@ -1,8 +1,12 @@
 {
   "name": "opencode-session-dividers",
   "version": "0.1.0",
-  "private": true,
+  "description": "Persistent dividers for the OpenCode session sidebar (TUI + Rune GUI).",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wink-/opencode-session-dividers.git"
+  },
   "exports": {
     "./tui": "./tui.tsx",
     "./gui-experimental": "./gui/plugin.toml"
