@@ -1,0 +1,15 @@
+{
+  "name": "opencode-session-dividers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tui": "./tui.tsx",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": [
+    "gui",
+    "tui.tsx",
+    "tui"
+  ]
+}

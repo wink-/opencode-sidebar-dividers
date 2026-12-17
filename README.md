@@ -1,0 +1,63 @@
+# OpenCode Session Dividers
+
+Local OpenCode V2 plugin that inserts, labels, renames, and removes persistent divider rows in the sidebar/session list.
+
+The plugin ships two parts:
+
+- **TUI (`tui.tsx`)** — works in the installed OpenCode CLI TUI v2.6.3. Renders a "Session Dividers" section in `sidebar.content` with the current location's sessions and dividers, supports right-click on those rows (OpenTUI `button === 2`), and exposes palette/slash commands.
+- **GUI (`gui/`)** — Rune GUI plugin (contract 1.21) for OpenCode Desktop: `sidebar.section` slot, pointer-anchored right-click context menu (`Menu.OpenAsync`), dialogs, and `Store.Value` persistence.
+
+## Important limitations
+
+- **OpenCode Web (Rune WASM) v2.6.3 does not load external `./gui-experimental` plugins.** In v2.6.3 the wasm build's sidecar GUI discovery is a no-op and the web app only fetches built-in `plugins/*.psbcpack` packs. The GUI part therefore loads in native OpenCode Desktop (the app that reads `/api/plugin/gui`), not in the browser UI served on `127.0.0.1:3010`.
+- **No host session-list row context-menu API exists.** The GUI plugin API has no menu name for sidebar session rows, so the GUI part renders a plugin-owned session list in `sidebar.section`. Right-click works on that list's session rows/gaps and divider rows, not on the host's own session rows.
+- **TUI has no host session-list slot or native menu primitive.** The TUI part renders a plugin-owned session list in `sidebar.content`; right-click opens a `dialog.select` action chooser. Keyboard commands in `Ctrl+P` and `/divider-*` slash commands provide the same actions.
+- GUI and TUI storage are separate and are not synchronized with each other.
+
+## Use (TUI — works in this environment)
+
+Restart the TUI after installing/reloading. In a session view, the right sidebar shows **Session Dividers**:
+
+- Right-click a session row: Insert divider before/after (or labeled variants).
+- Right-click a divider row: Rename or Remove.
+- Left-click a session row: open that session.
+- `+ Add divider`: insert at top/end or add an unlabeled/unlabeled divider.
+- Command palette (`Ctrl+P`) and slash commands:
+  - `Session dividers: insert before current session` / `/divider-before`
+  - `Session dividers: insert after current session` / `/divider-after`
+  - `Session dividers: insert labeled divider before/after current session`
+  - `Session dividers: rename a divider` / `/divider-rename`
+  - `Session dividers: remove a divider` / `/divider-remove`
+
+Dividers persist to:
+
+```text
+~/.local/state/opencode/latest/tui/plugin.opencode-session-dividers.tui.dividers.json
+```
+
+## Use (OpenCode Desktop / Rune native)
+
+On a machine running the native OpenCode Desktop app with this server/config, the GUI part adds a **SESSION DIVIDERS** section in the left sidebar with the same session list, right-click menus at the pointer, labeled/unlabeled dividers, and rename/remove dialogs. Persistence uses the app's `Store` (`dividers` store, outside session data).
+
+## Files and config
+
+- Plugin package: `/home/ubuntu/projects/experiments/opencode-session-dividers`
+- Global config: `/home/ubuntu/.config/opencode/opencode.jsonc` — added:
+
+  ```jsonc
+  "plugins": [
+    "/home/ubuntu/projects/experiments/opencode-session-dividers"
+  ]
+  ```
+
+- No changes to `cli.json` or the existing herdr plugins. `opencode plugin list` shows `opencode-session-dividers` alongside `herdr.opencode`.
+
+## Tests
+
+```bash
+node tests/test-gui.mjs
+node tests/test-tui-model.mjs
+/home/ubuntu/.opencode/bin/opencode plugin list
+```
+
+See [docs/index.md](docs/index.md) for setup, architecture, status, notes, and log.
