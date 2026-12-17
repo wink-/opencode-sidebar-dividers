@@ -3,7 +3,7 @@ import { Plugin } from "@opencode/plugin/tui"
 import { createMemo, For, Show } from "solid-js"
 import * as model from "./tui/model"
 
-const PLUGIN_ID = "opencode-session-dividers"
+const PLUGIN_ID = "opencode-sidebar-dividers"
 const STORE_KEY = "dividers"
 
 function isRightClick(event: { button?: number }) {
@@ -33,7 +33,7 @@ export default Plugin.define({
         })
       } catch (error) {
         context.ui.toast.show({
-          title: "Session dividers",
+          title: "Sidebar dividers",
           message: `Could not save dividers: ${errorText(error)}`,
           variant: "error",
         })
@@ -41,7 +41,7 @@ export default Plugin.define({
     }
 
     function toast(message: string, variant: "info" | "success" | "error" = "info") {
-      context.ui.toast.show({ title: "Session dividers", message, variant })
+      context.ui.toast.show({ title: "Sidebar dividers", message, variant })
     }
 
     function newID() {
@@ -163,6 +163,30 @@ export default Plugin.define({
       }
     }
 
+    async function gapActions(gap: {
+      anchorSessionId: string
+      position: model.DividerPosition
+      before: model.TuiSession | null
+      after: model.TuiSession | null
+    }) {
+      const where = gap.after
+        ? `Before "${gap.after.title || "Untitled session"}"`
+        : gap.before
+          ? `After "${gap.before.title || "Untitled session"}"`
+          : "In this gap"
+      const action = await context.ui.dialog.select({
+        title: "Insert a divider here",
+        description: where,
+        placeholder: "Choose an action",
+        options: [
+          { title: "Insert divider here", value: "insert" },
+          { title: "Insert labeled divider here…", value: "labeled" },
+        ],
+      })
+      if (action === "insert") await insertDivider(gap.anchorSessionId, gap.position)
+      else if (action === "labeled") await promptAndInsert(gap.anchorSessionId, gap.position)
+    }
+
     function currentSessionID() {
       const route = context.ui.router.current()
       return route.type === "session" ? route.sessionID : undefined
@@ -205,7 +229,7 @@ export default Plugin.define({
       commands: [
         {
           id: `${PLUGIN_ID}.insert-before`,
-          title: "Session dividers: insert before current session",
+          title: "Sidebar dividers: insert before current session",
           description: "Insert a divider before the open session",
           group: "Session",
           palette: true,
@@ -214,7 +238,7 @@ export default Plugin.define({
         },
         {
           id: `${PLUGIN_ID}.insert-after`,
-          title: "Session dividers: insert after current session",
+          title: "Sidebar dividers: insert after current session",
           description: "Insert a divider after the open session",
           group: "Session",
           palette: true,
@@ -223,7 +247,7 @@ export default Plugin.define({
         },
         {
           id: `${PLUGIN_ID}.insert-labeled-before`,
-          title: "Session dividers: insert labeled divider before current session",
+          title: "Sidebar dividers: insert labeled divider before current session",
           description: "Insert a labeled divider before the open session",
           group: "Session",
           palette: true,
@@ -231,7 +255,7 @@ export default Plugin.define({
         },
         {
           id: `${PLUGIN_ID}.insert-labeled-after`,
-          title: "Session dividers: insert labeled divider after current session",
+          title: "Sidebar dividers: insert labeled divider after current session",
           description: "Insert a labeled divider after the open session",
           group: "Session",
           palette: true,
@@ -239,7 +263,7 @@ export default Plugin.define({
         },
         {
           id: `${PLUGIN_ID}.rename`,
-          title: "Session dividers: rename a divider",
+          title: "Sidebar dividers: rename a divider",
           description: "Pick a divider and change its label",
           group: "Session",
           palette: true,
@@ -251,7 +275,7 @@ export default Plugin.define({
         },
         {
           id: `${PLUGIN_ID}.remove`,
-          title: "Session dividers: remove a divider",
+          title: "Sidebar dividers: remove a divider",
           description: "Pick a divider and remove it",
           group: "Session",
           palette: true,
@@ -267,7 +291,7 @@ export default Plugin.define({
     function DividerSidebar(props: { sessionID: string }) {
       const sessions = createMemo(() => model.sortSessions(context.data.session.list()))
       const dividers = createMemo(() => model.listDividers(JSON.parse(JSON.stringify(state)), scope))
-      const layout = createMemo(() => model.buildRows(sessions(), dividers()))
+      const layout = createMemo(() => model.buildDisplayRows(sessions(), dividers()))
       const activeID = () => {
         const route = context.ui.router.current()
         return route.type === "session" ? route.sessionID : props.sessionID
@@ -275,14 +299,36 @@ export default Plugin.define({
 
       return (
         <box flexDirection="column" marginTop={1} gap={0}>
-          <box flexDirection="row" gap={1} onMouseDown={() => void addActions(sessions())}>
+          <box flexDirection="row" gap={1}>
             <text fg={theme.text.base}>
-              <b>Session Dividers</b>
+              <b>Sidebar Dividers</b>
             </text>
           </box>
-          <Show when={layout().rows.length > 0} fallback={<text fg={theme.text.muted}>No sessions yet.</text>}>
+          <Show
+            when={layout().rows.length > 0}
+            fallback={
+              <box flexDirection="column">
+                <text fg={theme.text.muted}>No sessions yet.</text>
+                <box flexDirection="row" onMouseDown={() => void addActions([])}>
+                  <text fg={theme.text.faint}>+ Add divider</text>
+                </box>
+              </box>
+            }
+          >
             <For each={layout().rows}>
               {(row) => {
+                if (row.kind === "gap") {
+                  return (
+                    <box
+                      flexDirection="row"
+                      onMouseDown={(event) => {
+                        if (isRightClick(event) || event.button === 0) void gapActions(row)
+                      }}
+                    >
+                      <text fg={theme.text.faint}>  +</text>
+                    </box>
+                  )
+                }
                 if (row.kind === "divider") {
                   const divider = row.divider
                   return (
@@ -336,10 +382,7 @@ export default Plugin.define({
               )}
             </For>
           </Show>
-          <box flexDirection="row" onMouseDown={() => void addActions(sessions())}>
-            <text fg={theme.text.faint}>+ Add divider</text>
-          </box>
-          <text fg={theme.text.faint}>Right-click a session or divider</text>
+          <text fg={theme.text.faint}>Click or right-click + gaps or rows</text>
         </box>
       )
     }
@@ -349,6 +392,6 @@ export default Plugin.define({
       render: (props) => <DividerSidebar sessionID={props.sessionID} />,
     })
 
-    console.log("[session-dividers] TUI loaded")
+    console.log("[sidebar-dividers] TUI loaded")
   },
 })

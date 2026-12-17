@@ -16,8 +16,9 @@ status: stable
 - Implemented GUI Rune part (`gui/plugin.toml`, `gui/init.js`, `gui/model.js`) for native Desktop: `sidebar.section`, pointer right-click `Menu.OpenAsync`, dialogs, Store persistence, commands.
 - Implemented TUI part (`tui.tsx`, `tui/model.ts`) for installed CLI: `sidebar.content` session/dividers list, right-click action dialog, palette/slash commands, durable TUI storage.
 - Added `"plugins": ["/home/ubuntu/projects/experiments/opencode-session-dividers"]` to `/home/ubuntu/.config/opencode/opencode.jsonc`; left `cli.json` and herdr plugins untouched.
-- Verified `opencode plugin list` and `/api/plugin` show `opencode-session-dividers` active (`tui` + `gui`) alongside herdr; `/api/plugin/gui` returns the manifest descriptor; manifest validates against the contract 1.21 schema.
+- Verified `opencode plugin list` and `/api/plugin` show `opencode-sidebar-dividers` active (`tui` + `gui`) alongside herdr; `/api/plugin/gui` returns the manifest descriptor; manifest validates against the contract 1.21 schema.
 - Added and ran model/GUI-harness tests (`tests/test-gui.mjs`, `tests/test-tui-model.mjs`).
 - Tested live TUI in tmux with a temporary session: sidebar rendered, palette commands inserted unlabeled/labeled dividers before/after, rename and remove persisted to the TUI JSON file, restart restored dividers. Cleaned up temporary session, tab entry, and test storage file.
 - Wrote README and docs.
-- Added GitHub install instructions and verified installation from `github:wink-/opencode-session-dividers`.
+- Added GitHub install instructions and verified installation from `github:wink-/opencode-sidebar-dividers`.
+- Renamed plugin/repo to `opencode-sidebar-dividers`; added explicit clickable/right-clickable `+` gap rows anywhere in the sidebar (top, between sessions, bottom) for GUI and TUI and expanded model/harness tests.

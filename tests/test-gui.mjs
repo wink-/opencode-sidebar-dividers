@@ -39,6 +39,11 @@ const model = loadCommonJS("../gui/model.js")
     "div:d2",
   ])
   assert.equal(unanchored.length, 0)
+  const display = model.buildDisplayRows(sessions, model.listDividers(state, scope))
+  assert.deepEqual(
+    display.rows.map((r) => (r.kind === "gap" ? `gap:${r.key}` : r.kind === "divider" ? `div:${r.divider.id}` : `ses:${r.session.id}`)),
+    ["gap:top", "div:d1", "ses:s2", "gap:s2::s1", "ses:s1", "div:d2", "gap:s1::bottom"],
+  )
 
   state = model.updateDivider(state, scope, "d1", { label: "Renamed" })
   assert.equal(model.listDividers(state, scope)[0].label, "Renamed")
@@ -88,7 +93,7 @@ async function runGuiHarness() {
     const commands = []
     const slots = []
     const ctx = {
-      id: "opencode-session-dividers",
+      id: "opencode-sidebar-dividers",
       contract: "1.21",
       CreateSignal() {
         let v = 0
@@ -220,7 +225,11 @@ async function runGuiHarness() {
   let rows = find(tree, "row")
   const sessionRows = rows.filter((r) => String(r.props.key || "").startsWith("sd-session-"))
   assert.equal(sessionRows.length, 2)
-  assert.ok(rows.some((r) => r.props.key === "sd-gap-s1"))
+  const gapRows = rows.filter((r) => String(r.props.key || "").startsWith("sd-gap-"))
+  assert.deepEqual(
+    gapRows.map((r) => r.props.key),
+    ["sd-gap-top", "sd-gap-s2::s1", "sd-gap-s1::bottom"],
+  )
 
   // Right-click the newest session -> insert divider before.
   assert.equal(sessionRows[0].props.key, "sd-session-s2")
@@ -267,6 +276,29 @@ async function runGuiHarness() {
   await flush()
   assert.equal(persisted.scopes.local.length, 3)
 
+  // Clicking a gap row inserts a divider in that gap (bottom gap anchors after the last session).
+  tree = render()
+  const currentGaps = find(tree, "row").filter((r) => String(r.props.key || "").startsWith("sd-gap-"))
+  assert.equal(currentGaps.length, 3)
+  menuPicks = ["insert"]
+  currentGaps[2].props.onPress({ x: 7, y: 8 })
+  await flush()
+  assert.equal(persisted.scopes.local.length, 4)
+  assert.equal(persisted.scopes.local[3].anchorSessionId, "s1")
+  assert.equal(persisted.scopes.local[3].position, "after")
+  // Right-clicking the top gap anchors before the first session.
+  tree = render()
+  const topGap = find(tree, "row").find((r) => r.props.key === "sd-gap-top")
+  menuPicks = ["labeled"]
+  promptAnswers = ["Top"]
+  topGap.props.onContextMenu({ x: 9, y: 10 })
+  await flush()
+  await flush()
+  assert.equal(persisted.scopes.local.length, 5)
+  assert.equal(persisted.scopes.local[4].anchorSessionId, "s2")
+  assert.equal(persisted.scopes.local[4].position, "before")
+  assert.equal(persisted.scopes.local[4].label, "Top")
+
   // Left-click opens the session tab.
   tree = render()
   const clickable = find(tree, "row").filter((r) => String(r.props.key || "").startsWith("sd-session-"))
@@ -279,7 +311,7 @@ async function runGuiHarness() {
   container.module.exports.__setup(second.ctx)
   const tree2 = second.slots[0].render(view, { server: "local", directory: "/a" })
   const rows2 = find(tree2, "row").filter((r) => String(r.props.key || "").startsWith("sd-divider-"))
-  assert.equal(rows2.length, 3)
+  assert.equal(rows2.length, 5)
   assert.ok(version >= beforeVersion)
 
   // Divider context menu remove with confirmation.
@@ -290,9 +322,9 @@ async function runGuiHarness() {
   drow.props.onContextMenu({ x: 3, y: 4 })
   await flush()
   await flush()
-  assert.equal(persisted.scopes.local.length, 2)
+  assert.equal(persisted.scopes.local.length, 4)
 
-  assert.ok(logs.some((line) => line.includes("[session-dividers] loaded")))
+  assert.ok(logs.some((line) => line.includes("[sidebar-dividers] loaded")))
   console.log("gui harness tests passed")
 }
 

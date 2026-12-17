@@ -109,6 +109,14 @@ export function sortSessions(sessions: readonly TuiSession[]): TuiSession[] {
 export type Row =
   | { kind: "divider"; divider: Divider }
   | { kind: "session"; session: TuiSession }
+  | {
+      kind: "gap"
+      key: string
+      anchorSessionId: string
+      position: DividerPosition
+      before: TuiSession | null
+      after: TuiSession | null
+    }
 
 export function buildRows(
   sessions: readonly TuiSession[],
@@ -136,4 +144,60 @@ export function buildRows(
     for (const divider of after.get(session.id) || []) rows.push({ kind: "divider", divider })
   }
   return { sessions: roots, rows, unanchored }
+}
+
+export function buildDisplayRows(
+  sessions: readonly TuiSession[],
+  dividers: readonly Divider[],
+): { sessions: TuiSession[]; rows: Row[]; unanchored: Divider[] } {
+  const layout = buildRows(sessions, dividers)
+  const known = new Set(layout.sessions.map((session) => session.id))
+  const before = new Map<string, Divider[]>()
+  const after = new Map<string, Divider[]>()
+  for (const divider of dividers.slice().sort(compareDividers)) {
+    if (!known.has(divider.anchorSessionId)) continue
+    const bucket = divider.position === "before" ? before : after
+    const list = bucket.get(divider.anchorSessionId) || []
+    list.push(divider)
+    bucket.set(divider.anchorSessionId, list)
+  }
+  const rows: Row[] = []
+  if (layout.sessions.length > 0) {
+    const first = layout.sessions[0]
+    rows.push({
+      kind: "gap",
+      key: "top",
+      anchorSessionId: first.id,
+      position: "before",
+      before: null,
+      after: first,
+    })
+  }
+  for (let index = 0; index < layout.sessions.length; index++) {
+    const session = layout.sessions[index]
+    for (const divider of before.get(session.id) || []) rows.push({ kind: "divider", divider })
+    rows.push({ kind: "session", session })
+    for (const divider of after.get(session.id) || []) rows.push({ kind: "divider", divider })
+    const next = layout.sessions[index + 1]
+    if (next) {
+      rows.push({
+        kind: "gap",
+        key: `${session.id}::${next.id}`,
+        anchorSessionId: next.id,
+        position: "before",
+        before: session,
+        after: next,
+      })
+    } else {
+      rows.push({
+        kind: "gap",
+        key: `${session.id}::bottom`,
+        anchorSessionId: session.id,
+        position: "after",
+        before: session,
+        after: null,
+      })
+    }
+  }
+  return { sessions: layout.sessions, rows, unanchored: layout.unanchored }
 }

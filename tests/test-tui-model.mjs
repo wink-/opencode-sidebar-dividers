@@ -33,6 +33,13 @@ assert.deepEqual(
   ["div:d1", "ses:s2", "ses:s1", "div:d2"],
 )
 assert.equal(layout.unanchored.length, 0)
+const display = model.buildDisplayRows(sessions, model.listDividers(state, "local"))
+assert.deepEqual(
+  display.rows.map((r) =>
+    r.kind === "gap" ? `gap:${r.key}` : r.kind === "divider" ? `div:${r.divider.id}` : `ses:${r.session.id}`,
+  ),
+  ["gap:top", "div:d1", "ses:s2", "gap:s2::s1", "ses:s1", "div:d2", "gap:s1::bottom"],
+)
 
 state = model.updateDivider(state, "local", "d1", { label: "Renamed" })
 assert.equal(model.listDividers(state, "local")[0].label, "Renamed")

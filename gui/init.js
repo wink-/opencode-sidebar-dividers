@@ -156,13 +156,12 @@ module.exports = plugin.defineWindow((ctx) => {
     })
   }
 
-  function openGapMenu(scope, beforeSession, afterSession, event) {
+  function openGapMenu(scope, gap, event) {
     task.spawn(async () => {
-      const anchor = beforeSession || afterSession
+      const anchor = gap.position === "before" ? gap.after : gap.before
       if (!anchor) return
-      const position = beforeSession ? "after" : "before"
       const picked = await Menu.OpenAsync({
-        ...menuPoint(event, `sd-gap-${afterSession ? afterSession.id : beforeSession.id}`),
+        ...menuPoint(event, `sd-gap-${gap.key}`),
         label: "Insert divider in this gap",
         items: [
           { id: "insert", title: "Insert divider here" },
@@ -170,10 +169,10 @@ module.exports = plugin.defineWindow((ctx) => {
         ],
       })
       if (picked === "insert") {
-        addDivider(scope, anchor.id, position, "")
+        addDivider(scope, anchor.id, gap.position, "")
         Toast.Success("Divider inserted")
       } else if (picked === "labeled") {
-        promptLabeledDivider(scope, anchor, position)
+        promptLabeledDivider(scope, anchor, gap.position)
       }
     })
   }
@@ -288,19 +287,30 @@ module.exports = plugin.defineWindow((ctx) => {
     )
   }
 
-  function gapRow(view, scope, beforeSession, afterSession) {
+  function gapRow(view, scope, gap) {
     return ui.row(
       {
-        key: `sd-gap-${afterSession ? afterSession.id : beforeSession ? beforeSession.id : "none"}`,
+        key: `sd-gap-${gap.key}`,
         w: "full",
-        h: 8,
+        h: 10,
         px: 10,
+        gap: 6,
         align: "center",
-        hoverGroup: true,
-        help: "Right-click to insert a divider here",
-        onContextMenu: view.Handler((event) => openGapMenu(scope, beforeSession, afterSession, event)),
+        radius: 6,
+        hover: "surface-hover",
+        press: "surface-press",
+        role: "button",
+        cursor: "pointer",
+        label: "Insert divider here",
+        help: "Click or right-click to insert a divider here",
+        onPress: view.Handler((event) => openGapMenu(scope, gap, event)),
+        onContextMenu: view.Handler((event) => openGapMenu(scope, gap, event)),
       },
-      [ui.box({ h: 1, w: "full", fill: "border-focus", opacity: 0.6, revealOnHover: true })],
+      [
+        ui.box({ h: 1, grow: 1, fill: "border-base", opacity: 0.55 }),
+        ui.text("+", { size: 11, color: "text-faint", noWrap: true }),
+        ui.box({ h: 1, grow: 1, fill: "border-base", opacity: 0.55 }),
+      ],
     )
   }
 
@@ -309,14 +319,14 @@ module.exports = plugin.defineWindow((ctx) => {
     const scope = serverScope(server)
     const sessions = sessionsFor(server)
     const dividersForScope = model.listDividers(currentState(), scope)
-    const layout = model.buildRows(sessions, dividersForScope)
+    const layout = model.buildDisplayRows(sessions, dividersForScope)
     const routed = Sessions.Routed()
     const routedId = routed ? routed.id : undefined
 
     const header = ui.row(
       { key: "sd-header", w: "full", align: "center", gap: 6, px: 10, pt: 8, pb: 4 },
       [
-        ui.text("SESSION DIVIDERS", {
+        ui.text("SIDEBAR DIVIDERS", {
           size: 10,
           weight: "semibold",
           color: "text-faint",
@@ -335,16 +345,14 @@ module.exports = plugin.defineWindow((ctx) => {
     )
 
     const body = []
-    let previousSession = null
     for (const row of layout.rows) {
-      if (row.kind === "divider") {
+      if (row.kind === "gap") {
+        body.push(gapRow(view, scope, row))
+      } else if (row.kind === "divider") {
         body.push(dividerRow(view, scope, row.divider))
-        continue
+      } else {
+        body.push(sessionRow(view, scope, row.session, routedId))
       }
-      if (previousSession) body.push(gapRow(view, scope, previousSession, row.session))
-      else body.push(gapRow(view, scope, null, row.session))
-      body.push(sessionRow(view, scope, row.session, routedId))
-      previousSession = row.session
     }
 
     if (layout.unanchored.length > 0) {
@@ -372,14 +380,14 @@ module.exports = plugin.defineWindow((ctx) => {
           py: 6,
         }),
       )
-    } else if (layout.sessions.length > 0 && layout.rows.length === layout.sessions.length) {
+    } else if (layout.sessions.length > 0 && dividersForScope.length === 0) {
       body.push(
-        ui.text("Right-click a session to insert a divider.", {
+        ui.text("Click or right-click any session or + gap to insert a divider.", {
           key: "sd-hint",
           size: 11,
           color: "text-weaker",
           px: 10,
-          pt: 4,
+          pt: 3,
           pb: 6,
         }),
       )
@@ -405,7 +413,7 @@ module.exports = plugin.defineWindow((ctx) => {
   function insertForRouted(position, label) {
     const routed = Sessions.Routed()
     if (!routed) {
-      Toast.Info("Session dividers", "Open a session first to insert a divider beside it.")
+      Toast.Info("Sidebar dividers", "Open a session first to insert a divider beside it.")
       return
     }
     const scope = serverScope(routed.serverId)
@@ -415,7 +423,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
   ctx.AddCommand({
     id: "insert-before",
-    title: "Session dividers: insert before current session",
+    title: "Sidebar dividers: insert before current session",
     description: "Insert a divider before the session this window is showing",
     keywords: "divider separator session sidebar",
     group: "Session",
@@ -426,7 +434,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
   ctx.AddCommand({
     id: "insert-after",
-    title: "Session dividers: insert after current session",
+    title: "Sidebar dividers: insert after current session",
     description: "Insert a divider after the session this window is showing",
     keywords: "divider separator session sidebar",
     group: "Session",
@@ -437,7 +445,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
   ctx.AddCommand({
     id: "insert-labeled-before",
-    title: "Session dividers: insert labeled divider before current session",
+    title: "Sidebar dividers: insert labeled divider before current session",
     description: "Insert a divider with an optional label before the current session",
     keywords: "divider separator label rename session sidebar",
     group: "Session",
@@ -445,7 +453,7 @@ module.exports = plugin.defineWindow((ctx) => {
     run: async () => {
       const routed = Sessions.Routed()
       if (!routed) {
-        Toast.Info("Session dividers", "Open a session first to insert a divider beside it.")
+        Toast.Info("Sidebar dividers", "Open a session first to insert a divider beside it.")
         return
       }
       const value = await Dialog.PromptAsync({
@@ -462,7 +470,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
   ctx.AddCommand({
     id: "insert-labeled-after",
-    title: "Session dividers: insert labeled divider after current session",
+    title: "Sidebar dividers: insert labeled divider after current session",
     description: "Insert a divider with an optional label after the current session",
     keywords: "divider separator label rename session sidebar",
     group: "Session",
@@ -470,7 +478,7 @@ module.exports = plugin.defineWindow((ctx) => {
     run: async () => {
       const routed = Sessions.Routed()
       if (!routed) {
-        Toast.Info("Session dividers", "Open a session first to insert a divider beside it.")
+        Toast.Info("Sidebar dividers", "Open a session first to insert a divider beside it.")
         return
       }
       const value = await Dialog.PromptAsync({
@@ -485,5 +493,5 @@ module.exports = plugin.defineWindow((ctx) => {
     },
   })
 
-  console.log("[session-dividers] loaded", ctx.id, ctx.contract)
+  console.log("[sidebar-dividers] loaded", ctx.id, ctx.contract)
 })

@@ -1,10 +1,10 @@
-# OpenCode Session Dividers
+# OpenCode Sidebar Dividers
 
 Local OpenCode V2 plugin that inserts, labels, renames, and removes persistent divider rows in the sidebar/session list.
 
 The plugin ships two parts:
 
-- **TUI (`tui.tsx`)** — works in the installed OpenCode CLI TUI v2.6.3. Renders a "Session Dividers" section in `sidebar.content` with the current location's sessions and dividers, supports right-click on those rows (OpenTUI `button === 2`), and exposes palette/slash commands.
+- **TUI (`tui.tsx`)** — works in the installed OpenCode CLI TUI v2.6.3. Renders a "Sidebar Dividers" section in `sidebar.content` with the current location's sessions and dividers, supports right-click on those rows (OpenTUI `button === 2`), and exposes palette/slash commands.
 - **GUI (`gui/`)** — Rune GUI plugin (contract 1.21) for OpenCode Desktop: `sidebar.section` slot, pointer-anchored right-click context menu (`Menu.OpenAsync`), dialogs, and `Store.Value` persistence.
 
 ## Important limitations
@@ -16,52 +16,52 @@ The plugin ships two parts:
 
 ## Use (TUI — works in this environment)
 
-Restart the TUI after installing/reloading. In a session view, the right sidebar shows **Session Dividers**:
+Restart the TUI after installing/reloading. In a session view, the right sidebar shows **Sidebar Dividers**:
 
+- Click or right-click any `+` gap row (before first session, between sessions, after last session) to insert a divider anywhere in the sidebar; labeled insertion is available in the same chooser.
 - Right-click a session row: Insert divider before/after (or labeled variants).
 - Right-click a divider row: Rename or Remove.
 - Left-click a session row: open that session.
-- `+ Add divider`: insert at top/end or add an unlabeled/unlabeled divider.
 - Command palette (`Ctrl+P`) and slash commands:
-  - `Session dividers: insert before current session` / `/divider-before`
-  - `Session dividers: insert after current session` / `/divider-after`
-  - `Session dividers: insert labeled divider before/after current session`
-  - `Session dividers: rename a divider` / `/divider-rename`
-  - `Session dividers: remove a divider` / `/divider-remove`
+  - `Sidebar dividers: insert before current session` / `/divider-before`
+  - `Sidebar dividers: insert after current session` / `/divider-after`
+  - `Sidebar dividers: insert labeled divider before/after current session`
+  - `Sidebar dividers: rename a divider` / `/divider-rename`
+  - `Sidebar dividers: remove a divider` / `/divider-remove`
 
 Dividers persist to:
 
 ```text
-~/.local/state/opencode/latest/tui/plugin.opencode-session-dividers.tui.dividers.json
+~/.local/state/opencode/latest/tui/plugin.opencode-sidebar-dividers.tui.dividers.json
 ```
 
 ## Use (OpenCode Desktop / Rune native)
 
-On a machine running the native OpenCode Desktop app with this server/config, the GUI part adds a **SESSION DIVIDERS** section in the left sidebar with the same session list, right-click menus at the pointer, labeled/unlabeled dividers, and rename/remove dialogs. Persistence uses the app's `Store` (`dividers` store, outside session data).
+On a machine running the native OpenCode Desktop app with this server/config, the GUI part adds a **SIDEBAR DIVIDERS** section in the left sidebar with the same session list, visible `+` gap rows at the top, between every session, and at the bottom, right-click/click menus at the pointer, labeled/unlabeled dividers, and rename/remove dialogs. Persistence uses the app's `Store` (`dividers` store, outside session data).
 
 ## Install from GitHub (including Windows Desktop)
 
-Repository: `https://github.com/wink-/opencode-session-dividers`
+Repository: `https://github.com/wink-/opencode-sidebar-dividers`
 
 On the machine that runs OpenCode Desktop (Windows/macOS/Linux), either:
 
 ```bash
-opencode plugin add github:wink-/opencode-session-dividers
+opencode plugin add github:wink-/opencode-sidebar-dividers
 ```
 
 or add the GitHub package specifier to the global `opencode.jsonc` (`%USERPROFILE%\.config\opencode\opencode.jsonc` on Windows):
 
 ```jsonc
 {
-  "plugins": ["github:wink-/opencode-session-dividers"]
+  "plugins": ["github:wink-/opencode-sidebar-dividers"]
 }
 ```
 
-Restart OpenCode Desktop, then check **Settings > Extensions > Plugins** for `opencode-session-dividers` and enable/reload it. Desktop loads GUI plugins from its local own server/config, not from a remote server.
+Restart OpenCode Desktop, then check **Settings > Extensions > Plugins** for `opencode-sidebar-dividers` and enable/reload it. Desktop loads GUI plugins from its local own server/config, not from a remote server.
 
 ## Files and config
 
-- Plugin package: `/home/ubuntu/projects/experiments/opencode-session-dividers`
+- Plugin package (GitHub `opencode-sidebar-dividers`): `/home/ubuntu/projects/experiments/opencode-session-dividers` (local directory keeps its original name)
 - Global config: `/home/ubuntu/.config/opencode/opencode.jsonc` — added:
 
   ```jsonc
@@ -70,7 +70,7 @@ Restart OpenCode Desktop, then check **Settings > Extensions > Plugins** for `op
   ]
   ```
 
-- No changes to `cli.json` or the existing herdr plugins. `opencode plugin list` shows `opencode-session-dividers` alongside `herdr.opencode`.
+- No changes to `cli.json` or the existing herdr plugins. `opencode plugin list` shows `opencode-sidebar-dividers` alongside `herdr.opencode`.
 
 ## Tests
 

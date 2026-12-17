@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: Architecture
-description: Runtime parts, data model, storage, and extension points for the session-dividers plugin.
+description: Runtime parts, data model, storage, and extension points for the sidebar-dividers plugin.
 tags: [architecture, opencode, rune, tui]
 status: stable
 ---
@@ -12,7 +12,7 @@ status: stable
 
 | Part | Entry | Host | Persistence |
 | --- | --- | --- | --- |
-| TUI | `tui.tsx` (`./tui` export) | Installed OpenCode CLI TUI v2.6.3 | `context.storage.store("dividers")` → `~/.local/state/opencode/latest/tui/plugin.opencode-session-dividers.tui.dividers.json` |
+| TUI | `tui.tsx` (`./tui` export) | Installed OpenCode CLI TUI v2.6.3 | `context.storage.store("dividers")` → `~/.local/state/opencode/latest/tui/plugin.opencode-sidebar-dividers.tui.dividers.json` |
 | GUI | `gui/plugin.toml` + `gui/init.js` (`./gui-experimental` export) | Native OpenCode Desktop Rune plugin host (contract 1.21) | `Store.Value("dividers")` in the app database |
 
 `gui/model.js` and `tui/model.ts` hold the same pure model in the module format each host needs. Tests exercise both. The two halves do not share storage.
@@ -34,7 +34,7 @@ type DividerState = {
 }
 ```
 
-Sessions are sorted newest-updated first. Root sessions only (`!parentId` / `!parentID`). Dividers are placed immediately before/after their anchor session; dividers whose anchor disappears are shown under **Unanchored** rather than dropped. Session data is never modified.
+Sessions are sorted newest-updated first. Root sessions only (`!parentId` / `!parentID`). Dividers are placed immediately before/after their anchor session; dividers whose anchor disappears are shown under **Unanchored** rather than dropped. `buildDisplayRows` interpolates explicit gap rows at the top, between every session block, and at the bottom, so any sidebar gap can be targeted. Session data is never modified.
 
 ## Extension points used
 
