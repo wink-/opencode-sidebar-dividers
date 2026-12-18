@@ -23,6 +23,7 @@ Version 0.1.1, contract 1.21 (OpenCode 2.6.3). The TUI part works against the st
 - The tests are contract-strict. `tests/contract.mjs` checks every `ui.*` props object, spec object, service member and enum value against an allowlist generated from the v2.6.3 declarations (`tests/contracts/opencode-plugin-contract.v2.6.3.json`). `tests/test-package.mjs` checks the package layout and `plugin.toml`; `tests/test-contract.mjs` tests the guard and its extractor. `npm test` runs the four test files.
 - Determined how Desktop loads GUI plugins, from the v2.6.3 source and this server's nginx access log: package GUI plugins come from Desktop's own local server only, and a window on a remote server never fetches them. See [Notes](notes.md).
 - `tools/stage-gui.mjs` (`npm run stage:gui`) writes a copy-ready GUI folder and zip under `dist/`.
+- Released 0.1.1: `main` at `da5e874`, with `fix/gui-context-menu` fast-forwarded into it. The streetcats server was moved to it with `opencode plugin update github:wink-/opencode-sidebar-dividers`.
 
 ## Verified (2026-12-17)
 
@@ -30,6 +31,11 @@ Version 0.1.1, contract 1.21 (OpenCode 2.6.3). The TUI part works against the st
 - `node tests/typecheck-gui.mjs` against the v2.6.3 `opencode.d.ts` with TypeScript 5.7.3: 0 errors. The previous `gui/init.js` reports 6 errors, three of them `TS2769` at the `ui.row({ onContextMenu })` calls.
 - `gui/plugin.toml` validates against the v2.6.3 `plugin.schema.json`. The same validator rejects an unknown key, an invalid id, and an invalid store scope.
 - The staged zip `dist/opencode-sidebar-dividers-gui.zip` has three entries identical to `gui/` and rebuilds byte for byte.
+
+## Verified (2026-12-18)
+
+- Streetcats server, after `opencode plugin update github:wink-/opencode-sidebar-dividers`: `opencode plugin list` shows `opencode-sidebar-dividers da5e874 github:wink-/opencode-sidebar-dividers`. The update did not change `opencode.jsonc`.
+- The installed package's six files are identical to `main` at `da5e874`, the server loaded the new GUI manifest without warnings, `/api/plugin` reports the plugin `active`, and `/api/plugin/gui` returns a descriptor in the new install directory.
 
 ## Not verifiable here
 

@@ -26,3 +26,7 @@ status: stable
 - Type-checked `gui/*.js` against the v2.6.3 declarations and found `onContextMenu` on `ui.row`, where it is an unknown key that Desktop ignores. Fixed by rendering the session, divider and gap rows as `ui.frame({ direction: "row" })`; bumped the plugin to 0.1.1.
 - Made the GUI harness contract-strict: `tests/contract.mjs` with an allowlist generated from the real declarations by `tests/tools/extract-contract.mjs`. Added `tests/test-contract.mjs`, `tests/test-package.mjs`, the optional `tests/typecheck-gui.mjs`, and `tools/stage-gui.mjs`; `npm test` runs the suite.
 - Corrected the docs: GitHub installation and updating, the remote-server Desktop limitation, the local folder route with Windows steps, and the `onContextMenu` finding.
+
+## 2026-12-18
+
+- Released 0.1.1 (`da5e874` on `main`, fast-forwarded from `fix/gui-context-menu`) and moved the streetcats server to it with `opencode plugin update github:wink-/opencode-sidebar-dividers`; `opencode plugin list` shows `da5e874`.
