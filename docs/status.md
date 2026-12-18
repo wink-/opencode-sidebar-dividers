@@ -24,7 +24,8 @@ Version 0.1.2, contract 1.22 (OpenCode 2.6.4). The TUI part works against the st
 - The tests are contract-strict. `tests/contract.mjs` checks every `ui.*` props object, spec object, service member and enum value against an allowlist generated from the v2.6.4 declarations (`tests/contracts/opencode-plugin-contract.v2.6.4.json`). `tests/test-package.mjs` checks the package layout and `plugin.toml`; `tests/test-contract.mjs` tests the guard and its extractor. `npm test` runs the four test files.
 - Determined how Desktop loads GUI plugins, from the v2.6.3 source, this server's nginx access log, and a re-check of the 2.6.4 source: package GUI plugins come from Desktop's own local server only, and a window on a remote server never fetches them. See [Notes](notes.md).
 - `tools/stage-gui.mjs` (`npm run stage:gui`) writes a copy-ready GUI folder and zip under `dist/`.
-- Released 0.1.1 (`da5e874` on `main`) and tagged 0.1.2 as `v0.1.2`. The Windows install step downloads the three GUI files from GitHub pinned to the tag and checks their SHA-256.
+- Released 0.1.1 (`da5e874` on `main`) and tagged 0.1.2 as `v0.1.2` (`c281771`). The Windows install step downloads the three GUI files from GitHub pinned to the tag and checks their SHA-256.
+- The streetcats server was moved to 0.1.2 with `opencode plugin update github:wink-/opencode-sidebar-dividers`.
 
 ## Verified (2026-12-17)
 
@@ -37,6 +38,8 @@ Version 0.1.2, contract 1.22 (OpenCode 2.6.4). The TUI part works against the st
 - The `session.row` items in the harness: insert after and before, a labeled insert, a cancelled prompt that inserts nothing, and a session the app does not hold. A mutant that offers the items on child sessions fails the test.
 - The extractor, after its changes for the 1.22 declaration shapes, reproduces the committed 2.6.3 allowlist byte for byte.
 - Streetcats server with 0.1.1, after `opencode plugin update github:wink-/opencode-sidebar-dividers`: `opencode plugin list` showed `da5e874`, the installed files were identical to `main` at that commit, the server loaded the GUI manifest without warnings, and the update did not change `opencode.jsonc`.
+- Streetcats server (2.6.3) with 0.1.2: `opencode plugin list` shows `c281771`, the six installed files are identical to `main` at the `v0.1.2` commit, `/api/plugin` reports the plugin `active` with the TUI and GUI features, `/api/plugin/gui` returns a descriptor, and the server logged no warning for the plugin. So the 2.6.3 server accepts a manifest that targets contract 1.22.
+- The tag-pinned download URLs of the install step (`…/v0.1.2/gui/<file>`) serve the three files with the documented SHA-256 values (verified from the server, unauthenticated).
 - The staged zip for 0.1.2 has three entries identical to `gui/` (SHA-256 `92f37b578e9ec913a32b7c8cfd56f361c4a39c07678da2843d3ee1b34a084187`).
 
 ## Not verifiable here

@@ -35,3 +35,4 @@ status: stable
 - Added *Insert divider before / after* and the labeled variants to the host's own session rows through the new `session.row` menu, and retargeted the GUI part to contract 1.22 (OpenCode Desktop 2.6.4 or later) as 0.1.2.
 - Updated `tests/tools/extract-contract.mjs` for the 1.22 declaration shapes: type parameters with defaults, `extends`, and a member typed with a constrained type parameter. The last one had silently dropped the guard's `SlotSpec.at` check on the new allowlist until the contract test caught it. Regenerated the allowlist from the v2.6.4 declarations.
 - Tagged 0.1.2 as `v0.1.2`. The Windows install step now pins the download to that tag and checks the new hashes.
+- Moved the streetcats server to 0.1.2 (`c281771`) with `opencode plugin update github:wink-/opencode-sidebar-dividers`; `opencode plugin list` shows `c281771`. Commits after `v0.1.2` on `main` are documentation only.
