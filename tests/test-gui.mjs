@@ -89,6 +89,8 @@ async function runGuiHarness() {
   const sessions = [
     { id: "s1", serverId: "local", directory: "/a", title: "First session", updated: 100 },
     { id: "s2", serverId: "local", directory: "/a", title: "Second session", updated: 200 },
+    // A child session. The section lists root sessions only, so a divider beside it could never show.
+    { id: "s3", serverId: "local", directory: "/a", title: "Child session", updated: 300, parentId: "s1" },
   ]
   let routed = sessions[0]
   const sessionsChanged = sig()
@@ -101,13 +103,20 @@ async function runGuiHarness() {
     const at = frame && /init\.js:(\d+:\d+)/.exec(frame)
     return at ? `gui/init.js:${at[1]}` : "gui/init.js"
   }
+  // Host menus the plugin adds items to, and the allowlist kind that validates each.
+  const MENU_ITEM_SPECS = { "session.row": "menuItemSessionRow" }
 
   function createContext() {
     const commands = []
     const slots = []
+    const menuItems = []
     const services = (name) => {
       if (name === "Sessions") {
         return {
+          Get(sessionId, server) {
+            const list = server ? sessions.filter((s) => s.serverId === server) : sessions
+            return list.find((s) => s.id === sessionId) || null
+          },
           List(options) {
             if (options) contract.spec("sessionList", options, site())
             const list = options && options.server ? sessions.filter((s) => s.serverId === options.server) : sessions
@@ -155,6 +164,7 @@ async function runGuiHarness() {
         }
       }
       if (name === "Tabs") return { Open: (spec) => { contract.spec("tabOpen", spec, site()); opened.push(spec); return "tab_1" } }
+      if (name === "Servers") return { Current: () => "local" }
       if (name === "System") {
         let next = 0
         return { Now: () => 1000 + version, RandomId: () => `id-${++next}` }
@@ -163,7 +173,7 @@ async function runGuiHarness() {
     }
     const base = {
       id: "opencode-sidebar-dividers",
-      contract: "1.21",
+      contract: "1.22",
       CreateSignal() {
         let v = 0
         const s = sig()
@@ -183,8 +193,14 @@ async function runGuiHarness() {
         commands.push(spec)
         return { Withdraw() {} }
       },
+      AddMenuItem(spec) {
+        // Each host menu has its own spec interface; one the allowlist does not know fails closed.
+        contract.spec(MENU_ITEM_SPECS[spec.menu], spec, site())
+        menuItems.push(spec)
+        return { Withdraw() {} }
+      },
     }
-    return { ctx: contract.context(base, "gui/init.js"), commands, slots }
+    return { ctx: contract.context(base, "gui/init.js"), commands, slots, menuItems }
   }
 
   const ui = new Proxy(
@@ -229,7 +245,7 @@ async function runGuiHarness() {
   const fn = new vm.Script(`(function (module, exports, require, task, console) {\n${code}\n})`, { filename: file }).runInThisContext()
   fn(container.module, container.exports, container.require, container.task, container.console)
 
-  const { ctx, commands, slots } = createContext()
+  const { ctx, commands, slots, menuItems } = createContext()
   container.module.exports.__setup(ctx)
   assert.equal(slots.length, 1)
   assert.equal(slots[0].at, "sidebar.section")
@@ -265,7 +281,7 @@ async function runGuiHarness() {
   }
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-  // Regression. Contract 1.21 declares `onContextMenu` on `UiFrameProps` (since 1.15), not on
+  // Regression. The contract declares `onContextMenu` on `UiFrameProps` (since 1.15), not on
   // `UiBoxProps`. The first version of this plugin put it on `ui.row`, where the host logs a
   // warning and drops it, so no right-click menu could ever open.
   assert.throws(() => ui.row({ key: "x", onContextMenu() {} }, []), /UiBoxProps has no "onContextMenu"/)
@@ -382,6 +398,56 @@ async function runGuiHarness() {
   await flush()
   await flush()
   assert.equal(persisted.scopes.local.length, 4)
+
+  // The host's own session rows (sidebar, tab strip, Home, header). The contract's `session.row`
+  // menu lets a divider be inserted from the row it will sit beside.
+  const rowItems = menuItems.filter((item) => item.menu === "session.row")
+  assert.deepEqual(
+    rowItems.map((item) => [item.id, item.order]),
+    [
+      ["row-insert-before", 900],
+      ["row-insert-after", 901],
+      ["row-insert-labeled-before", 902],
+      ["row-insert-labeled-after", 903],
+    ],
+  )
+  const rowItem = (id) => rowItems.find((item) => item.id === id)
+  // Offered on the rows the section lists, not on child sessions. An id the app does not hold
+  // is left to the user.
+  for (const item of rowItems) {
+    assert.equal(item.when("s1"), true, `${item.id}: root session`)
+    assert.equal(item.when("s3"), false, `${item.id}: child session`)
+    assert.equal(item.when("not-loaded"), true, `${item.id}: unknown session`)
+  }
+  let before = persisted.scopes.local.length
+  rowItem("row-insert-after").run("s2")
+  await flush()
+  assert.deepEqual(
+    [persisted.scopes.local.length, persisted.scopes.local.at(-1).anchorSessionId, persisted.scopes.local.at(-1).position, persisted.scopes.local.at(-1).label],
+    [before + 1, "s2", "after", ""],
+  )
+  // The labeled variants prompt first, and a cancelled prompt inserts nothing.
+  before = persisted.scopes.local.length
+  promptAnswers = [null]
+  rowItem("row-insert-labeled-before").run("s1")
+  await flush()
+  await flush()
+  assert.equal(persisted.scopes.local.length, before)
+  promptAnswers = ["From the row"]
+  rowItem("row-insert-labeled-before").run("s1")
+  await flush()
+  await flush()
+  assert.deepEqual(
+    [persisted.scopes.local.at(-1).anchorSessionId, persisted.scopes.local.at(-1).position, persisted.scopes.local.at(-1).label],
+    ["s1", "before", "From the row"],
+  )
+  // A session the app does not hold yet still gets its divider, in the scope of the window's
+  // server. Until the app lists it, the divider shows as unanchored rather than being lost.
+  rowItem("row-insert-before").run("not-loaded")
+  await flush()
+  assert.deepEqual([persisted.scopes.local.at(-1).anchorSessionId, persisted.scopes.local.at(-1).position], ["not-loaded", "before"])
+  tree = render()
+  assert.ok(find(tree, "text").some((node) => node.content === "Unanchored"))
 
   assert.ok(logs.some((line) => line.includes("[sidebar-dividers] loaded")))
   console.log(`gui harness tests passed (${contract.label})`)

@@ -1,9 +1,9 @@
 {
-  "contract": "1.21",
+  "contract": "1.22",
   "source": {
-    "sha256": "ab564e73de01beb4b69c5f38c87132b21730e5afbdd8a62670e14fa8c8420f4d",
+    "sha256": "6c2962d6e881f6acfca10970ed3167be60e738413fc3e63c4914378df43fe079",
     "repository": "https://github.com/anomalyco/opencode",
-    "ref": "v2.6.3",
+    "ref": "v2.6.4",
     "path": "packages/desktop/plugins/opencode.d.ts"
   },
   "context": "WindowContext",
@@ -69,12 +69,14 @@
     "Windows": "WindowsService",
     "Timeline": "TimelineService",
     "Comments": "CommentsService",
+    "Shaders": "ShadersService",
     "Secrets": "SecretsService"
   },
   "specs": {
     "slot": "SlotSpec",
     "command": "CommandSpec",
     "slash": "CommandSlash",
+    "menuItemSessionRow": "SessionRowMenuItemSpec",
     "menuOpen": "MenuOpenSpec",
     "menuEntry": "MenuEntry",
     "dialogPrompt": "DialogPromptSpec",
@@ -103,9 +105,16 @@
         "PluginOptions",
         "PluginDataDir",
         "TempDir",
+        "ReadDataFileAsync",
+        "ReadDataBytesAsync",
+        "WriteDataFileAsync",
+        "ListDataDirAsync",
+        "DeleteDataFileAsync",
         "SetBadge",
         "BeforeQuit",
         "HostWindowClosed",
+        "Route",
+        "RouteChanged",
         "VisibilityChanged"
       ],
       "literals": {
@@ -139,6 +148,7 @@
         "Pause",
         "Resume",
         "Stop",
+        "SetVolume",
         "ListInputDevicesAsync",
         "StartCaptureAsync"
       ],
@@ -254,7 +264,14 @@
         "AttachNote",
         "UpdateAttachment",
         "DetachAttachment",
-        "SendAttachment"
+        "SendAttachment",
+        "IsEmpty",
+        "Agent",
+        "SetAgent",
+        "Selection",
+        "SetSelection",
+        "RevealCaret",
+        "Submitted"
       ],
       "literals": {}
     },
@@ -273,7 +290,10 @@
       "members": [
         "Provide",
         "Use",
-        "Summary"
+        "Summary",
+        "Register",
+        "List",
+        "RegistryChanged"
       ],
       "literals": {}
     },
@@ -393,6 +413,8 @@
         "FromRgba",
         "CreateSurface",
         "UpdateRgba",
+        "UpdateRgbaRect",
+        "UpdateEncodedAsync",
         "Release"
       ],
       "literals": {}
@@ -441,6 +463,7 @@
         "detail",
         "keybind",
         "keys",
+        "shortcut",
         "enabled",
         "danger",
         "checked",
@@ -617,14 +640,53 @@
       ],
       "literals": {}
     },
+    "SessionRowMenuItemSpec": {
+      "members": [
+        "id",
+        "title",
+        "order",
+        "icon",
+        "menu",
+        "when",
+        "enabled",
+        "run"
+      ],
+      "literals": {
+        "order": {
+          "strings": [],
+          "number": true
+        },
+        "menu": {
+          "strings": [
+            "session.row"
+          ],
+          "number": false
+        }
+      }
+    },
     "SessionsService": {
       "members": [
         "Get",
         "List",
         "Routed",
         "Open",
+        "SetOwner",
         "Changed",
         "RoutedChanged"
+      ],
+      "literals": {}
+    },
+    "ShadersService": {
+      "members": [
+        "Create",
+        "Load",
+        "Release",
+        "Status",
+        "Uniforms",
+        "SetUniforms",
+        "ReleaseUniforms",
+        "SetWindowShader",
+        "SetWindowFilter"
       ],
       "literals": {}
     },
@@ -652,7 +714,11 @@
             "sidebar.section",
             "sidebar.header",
             "sidebar.footer",
-            "window.overlay"
+            "window.overlay",
+            "window.top",
+            "composer.before",
+            "composer.toolbar",
+            "titlebar.end"
           ],
           "number": false
         },
@@ -674,6 +740,7 @@
       "members": [
         "CopyText",
         "ClipboardImageAsync",
+        "ClipboardTextAsync",
         "OpenExternal",
         "Reveal",
         "Now",
@@ -723,6 +790,8 @@
         "IsDark",
         "Resolve",
         "Font",
+        "Scheme",
+        "SetScheme",
         "Changed"
       ],
       "literals": {}
@@ -1371,7 +1440,9 @@
         "focusGroup",
         "keys",
         "onKey",
-        "onContextMenu"
+        "onContextMenu",
+        "stickyTop",
+        "onFileDrop"
       ],
       "literals": {
         "minW": {
@@ -1606,6 +1677,10 @@
             "box"
           ],
           "number": false
+        },
+        "stickyTop": {
+          "strings": [],
+          "number": true
         }
       }
     },
@@ -1896,6 +1971,7 @@
         "AddPopover",
         "AddMcpTool",
         "AddWindow",
+        "AddMentionProvider",
         "Disposing",
         "FocusChanged"
       ],
@@ -1918,6 +1994,8 @@
         "SetAlwaysOnTop",
         "Focus",
         "List",
+        "Displays",
+        "ParentBounds",
         "Changed"
       ],
       "literals": {}
@@ -1972,7 +2050,9 @@
           "windows",
           "microphone",
           "clipboard-read",
-          "power"
+          "power",
+          "server-rpc",
+          "shaders"
         ],
         "number": false
       },

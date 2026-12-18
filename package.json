@@ -1,6 +1,6 @@
 {
   "name": "opencode-sidebar-dividers",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Persistent dividers for the OpenCode session sidebar (TUI + Rune GUI).",
   "type": "module",
   "repository": {

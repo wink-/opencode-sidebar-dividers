@@ -18,6 +18,8 @@ type SlotName = "sidebar.section" | "home.main";
 type FontWeight =
   | "regular"
   | number;
+/** An alias with a type parameter and a default. */
+type Pair<T = Record<string, number>> = "a" | "b";
 
 interface UiBoxProps {
     /** Identity among siblings across renders. */
@@ -50,6 +52,7 @@ type Channel = "local" | "dev";
 interface UiTextProps {
     key?: string;
     weight?: FontWeight;
+    pair?: Pair;
 }
 
 interface UiLibrary {
@@ -70,19 +73,43 @@ interface SessionListOptions {
     server?: string;
 }
 
-interface WindowContext {
+interface MenuItemSpecBase {
+    /** Its id within the plugin. */
+    id: string;
+    /** Its label. */
+    title: string;
+    /** Ascending order. */
+    order?: number;
+}
+
+interface LabeledSpec {
+    label?: string;
+}
+
+// Members are inherited from both bases, in order, before the interface's own.
+interface SessionRowMenuItemSpec extends MenuItemSpecBase, LabeledSpec {
+    menu: "session.row";
+    when?: (sessionId: string) => boolean | null | undefined;
+    run: (sessionId: string) => void;
+}
+
+// A type parameter with a constraint: a member typed with it is checked against the constraint.
+interface SlotSpec<K extends SlotName = SlotName> {
+    id: string;
+    at: K;
+}
+
+// A type parameter with a default, as the context interfaces have since contract 1.22.
+interface WindowContext<TOptions = Record<string, unknown>> {
     id: string;
     GetService(name: "Sessions"): SessionsService;
     AddSlot(spec: SlotSpec): Contribution;
-}
-
-interface SlotSpec {
-    id: string;
-    at: SlotName;
+    AddMenuItem(spec: SessionRowMenuItemSpec): Contribution;
 }
 `
 {
-  const out = extract(FIXTURE, { minimum: ["box", "row"], ui: ["frame", "text"], specs: { slot: "SlotSpec" } })
+  const options = { minimum: ["box", "row"], ui: ["frame", "text"], specs: { slot: "SlotSpec", menuItemSessionRow: "SessionRowMenuItemSpec" } }
+  const out = extract(FIXTURE, options)
   assert.equal(out.contract, "9.9")
   assert.equal(out.context, "WindowContext")
   // Each constructor maps to the props interfaces its overloads take; `hex` takes none.
@@ -99,7 +126,13 @@ interface SlotSpec {
   assert.deepEqual(frame.literals.direction, { strings: ["col", "row", "box"], number: false })
   assert.deepEqual(out.interfaces.UiBoxProps.literals.role, { strings: ["none", "button"], number: false })
   assert.deepEqual(out.interfaces.UiTextProps.literals.weight, { strings: ["regular"], number: true })
-  assert.deepEqual(out.interfaces.WindowContext.members, ["id", "GetService", "AddSlot"])
+  // The alias with a type parameter and a default is read and followed.
+  assert.deepEqual(out.interfaces.UiTextProps.literals.pair, { strings: ["a", "b"], number: false })
+  // A type parameter with a default does not hide the interface; its bases' members come first.
+  assert.deepEqual(out.interfaces.WindowContext.members, ["id", "GetService", "AddSlot", "AddMenuItem"])
+  assert.deepEqual(out.interfaces.SessionRowMenuItemSpec.members, ["id", "title", "order", "label", "menu", "when", "run"])
+  assert.deepEqual(out.interfaces.SessionRowMenuItemSpec.literals.order, { strings: [], number: true })
+  assert.deepEqual(out.interfaces.SessionRowMenuItemSpec.literals.menu, { strings: ["session.row"], number: false })
   assert.deepEqual(out.interfaces.SlotSpec.literals.at, { strings: ["sidebar.section", "home.main"], number: false })
   assert.deepEqual(out.manifest.enums, {
     StoreScope: { strings: ["global", "session"], number: false },
@@ -108,10 +141,11 @@ interface SlotSpec {
     Channel: { strings: ["local", "dev"], number: false },
   })
   // The manifest enumerations must come from the declarations.
-  const options = { minimum: ["box", "row"], ui: ["frame", "text"], specs: { slot: "SlotSpec" } }
   assert.throws(() => extract(FIXTURE.replace(/^type StoreScope = .*\n/m, ""), options), /has no type StoreScope/)
   assert.throws(() => extract(FIXTURE, { minimum: ["listbox"], ui: [], specs: {} }), /UiLibrary has no listbox\(\)/)
   assert.throws(() => parseDeclarations("// not the header\ninterface UiBoxProps {\n}\n"), /missing the contract header line/)
+  // An interface a spec needs must exist; the declarations of an older release lack this one.
+  assert.throws(() => extract(FIXTURE.replace("SessionRowMenuItemSpec", "OtherMenuItemSpec"), options), /has no interface SessionRowMenuItemSpec/)
 }
 {
   // The constructors the GUI scripts call are found from their sources.
@@ -139,7 +173,7 @@ throws(/ui\.text\.weight must be one of "regular", "medium", "semibold", "bold" 
 assert.equal(contract.ui("text", { weight: 500, size: 11 }, "gui/init.js").weight, 500)
 throws(/does not cover ui\.listbox\(\)/, () => contract.ui("listbox", {}, "gui/init.js"))
 throws(/WindowContext has no "Nope"/, () => contract.context({}, "gui/init.js").Nope)
-assert.equal(typeof contract.context({ AddSlot() {} }, "gui/init.js").AddSlot, "function")
+assert.equal(typeof contract.context({ AddSlot() {}, AddMenuItem() {} }, "gui/init.js").AddMenuItem, "function")
 throws(/ctx\.GetService has no "Nope" service/, () => contract.service("Nope", {}, "gui/init.js"))
 throws(/the Sessions service has no "Remove"/, () => contract.service("Sessions", {}, "gui/init.js").Remove)
 throws(/slot\.at must be one of "window.bottom"/, () => contract.spec("slot", { id: "x", at: "sidebar.sections" }, "gui/init.js"))
@@ -147,8 +181,17 @@ throws(/SlotSpec has no "when"/, () => contract.spec("slot", { id: "x", at: "sid
 throws(/menuEntry\.kind must be one of "item", "group", "separator", not "divider"/, () => contract.spec("menuEntry", { kind: "divider" }, "gui/init.js"))
 throws(/MenuOpenSpec has no "anchor"/, () => contract.spec("menuOpen", { anchor: "x" }, "gui/init.js"))
 throws(/the allowlist does not cover the "nope" spec/, () => contract.spec("nope", {}, "gui/init.js"))
+// The `session.row` menu item (contract 1.22).
+const item = { menu: "session.row", id: "row-insert-before", title: "Insert divider before", order: 900, when() {}, run() {} }
+assert.equal(contract.spec("menuItemSessionRow", item, "gui/init.js"), item)
+throws(/menuItemSessionRow\.menu must be one of "session\.row", not "session\.panel"/, () => contract.spec("menuItemSessionRow", { ...item, menu: "session.panel" }, "gui/init.js"))
+throws(/menuItemSessionRow\.order must be a number, not "900"/, () => contract.spec("menuItemSessionRow", { ...item, order: "900" }, "gui/init.js"))
+throws(/SessionRowMenuItemSpec has no "label"/, () => contract.spec("menuItemSessionRow", { ...item, label: "x" }, "gui/init.js"))
+// The services the row menu relies on.
+assert.equal(typeof contract.service("Sessions", { Get() {} }, "gui/init.js").Get, "function")
+assert.equal(typeof contract.service("Servers", { Current() {} }, "gui/init.js").Current, "function")
 assert.deepEqual(contract.enums.StoreScope.strings, ["global", "session"])
 assert.ok(contract.enums.Capability.strings.includes("network"))
 assert.equal(contract.has("frame"), true)
 assert.equal(contract.has("listbox"), false)
-console.log("contract tests passed")
+console.log(`contract tests passed (${contract.label})`)

@@ -1,7 +1,7 @@
 id = "opencode-sidebar-dividers"
 name = "Sidebar Dividers"
-version = "0.1.1"
-contract = "1.21"
+version = "0.1.2"
+contract = "1.22"
 description = "Insert, label, rename, and remove persistent dividers in the OpenCode session sidebar."
 capabilities = []
 

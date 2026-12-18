@@ -31,3 +31,7 @@ status: stable
 
 - Released 0.1.1 (`da5e874` on `main`, fast-forwarded from `fix/gui-context-menu`) and moved the streetcats server to it with `opencode plugin update github:wink-/opencode-sidebar-dividers`; `opencode plugin list` shows `da5e874`.
 - The Windows step assumed `dist/opencode-sidebar-dividers-gui.zip` was already on the Desktop machine, and `Expand-Archive` failed there. Replaced it with a download of the three GUI files from the public GitHub repository, pinned to `da5e874` and checked by SHA-256; the URLs were verified to serve the released bytes.
+- OpenCode 2.6.4 was released (GUI plugin contract 1.22). Checked it against the plugin: the scripts type-check against the 1.22 declarations, the manifest is valid against the new schema, `UiBoxProps` still has no `onContextMenu`, and Desktop still loads package GUI plugins from its own local server only.
+- Added *Insert divider before / after* and the labeled variants to the host's own session rows through the new `session.row` menu, and retargeted the GUI part to contract 1.22 (OpenCode Desktop 2.6.4 or later) as 0.1.2.
+- Updated `tests/tools/extract-contract.mjs` for the 1.22 declaration shapes: type parameters with defaults, `extends`, and a member typed with a constrained type parameter. The last one had silently dropped the guard's `SlotSpec.at` check on the new allowlist until the contract test caught it. Regenerated the allowlist from the v2.6.4 declarations.
+- Tagged 0.1.2 as `v0.1.2`. The Windows install step now pins the download to that tag and checks the new hashes.

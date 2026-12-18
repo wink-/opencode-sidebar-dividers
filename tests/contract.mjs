@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-export const CONTRACT_FILE = resolve(dirname(fileURLToPath(import.meta.url)), "contracts/opencode-plugin-contract.v2.6.3.json")
+export const CONTRACT_FILE = resolve(dirname(fileURLToPath(import.meta.url)), "contracts/opencode-plugin-contract.v2.6.4.json")
 
 /** @param {string} where - the plugin's call site, such as `gui/init.js:251`. */
 export function loadContract(file = CONTRACT_FILE) {
@@ -33,7 +33,10 @@ export function loadContract(file = CONTRACT_FILE) {
   }
   const allowed = (value, union) =>
     typeof value === "number" ? union.number : typeof value === "string" ? union.strings.includes(value) : true
-  const show = (union) => `${union.strings.map((s) => JSON.stringify(s)).join(", ")}${union.number ? " or a number" : ""}`
+  const must = (union) =>
+    union.strings.length
+      ? `must be one of ${union.strings.map((s) => JSON.stringify(s)).join(", ")}${union.number ? " or a number" : ""}`
+      : "must be a number"
 
   /** Checks an object's keys and string values against the union of `names`. */
   function check(kind, names, object, where) {
@@ -44,7 +47,7 @@ export function loadContract(file = CONTRACT_FILE) {
         fail(`${where}: ${names.join(" | ")} has no "${key}". Desktop ignores an unknown key, so "${kind}.${key}" would silently do nothing.`)
       }
       const union = owners.map((n) => type(n).literals[key]).find(Boolean)
-      if (union && !allowed(value, union)) fail(`${where}: ${kind}.${key} must be one of ${show(union)}, not ${JSON.stringify(value)}.`)
+      if (union && !allowed(value, union)) fail(`${where}: ${kind}.${key} ${must(union)}, not ${JSON.stringify(value)}.`)
     }
     return object
   }
@@ -63,7 +66,7 @@ export function loadContract(file = CONTRACT_FILE) {
       if (!owners) fail(`${where}: the allowlist does not cover ui.${name}(). Re-run tests/tools/extract-contract.mjs for the targeted OpenCode release.`)
       return check(`ui.${name}`, owners, props, where)
     },
-    /** A spec object: a slot or command, an open-menu request, a menu entry, a dialog, a tab, a session filter. */
+    /** A spec object: a slot, a command, a `session.row` menu item, an open-menu request, a menu entry, a dialog, a tab, a session filter. */
     spec(kind, object, where) {
       const name = data.specs[kind]
       if (!name) fail(`${where}: the allowlist does not cover the "${kind}" spec.`)

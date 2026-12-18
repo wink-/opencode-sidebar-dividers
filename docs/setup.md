@@ -13,7 +13,7 @@ status: stable
 | Part | Where it runs | Installed by |
 | --- | --- | --- |
 | Server + TUI (`tui.tsx`, `tui/model.ts`) | The OpenCode server and its CLI TUI | `github:wink-/opencode-sidebar-dividers` in the server's global `opencode.jsonc` |
-| GUI (`gui/`) | Native OpenCode Desktop, from its own local server or a local plugin folder | The same package in the config of Desktop's own server, or a copy of `gui/` under `<data>/plugins/` |
+| GUI (`gui/`) | Native OpenCode Desktop 2.6.4 or later (contract 1.22), from its own local server or a local plugin folder | The same package in the config of Desktop's own server, or a copy of `gui/` under `<data>/plugins/` |
 
 Source repository: `/home/ubuntu/projects/experiments/opencode-session-dividers` (GitHub `wink-/opencode-sidebar-dividers`; the directory keeps its original name).
 
@@ -65,17 +65,17 @@ node tests/test-gui.mjs         # GUI model + a strict mock host (menu, dialog, 
 node tests/test-tui-model.mjs   # TUI model
 ```
 
-The GUI half cannot run on this host, so its tests are strict instead of permissive. `tests/contract.mjs` checks every `ui.*` props object, spec object, service member and enum value against `tests/contracts/opencode-plugin-contract.v2.6.3.json`, an allowlist generated from the release's real declarations. A `ui.*` constructor the allowlist does not cover fails the test.
+The GUI half cannot run on this host, so its tests are strict instead of permissive. `tests/contract.mjs` checks every `ui.*` props object, spec object, service member and enum value against `tests/contracts/opencode-plugin-contract.v2.6.4.json`, an allowlist generated from the release's real declarations. A `ui.*` constructor the allowlist does not cover fails the test.
 
 When the plugin targets a newer OpenCode release, regenerate the allowlist (never edit it by hand) and bump `contract` in `gui/plugin.toml`:
 
 ```bash
 curl -fsSL -o /tmp/opencode/opencode.d.ts \
-  https://raw.githubusercontent.com/anomalyco/opencode/v2.6.3/packages/desktop/plugins/opencode.d.ts
+  https://raw.githubusercontent.com/anomalyco/opencode/v2.6.4/packages/desktop/plugins/opencode.d.ts
 node tests/tools/extract-contract.mjs /tmp/opencode/opencode.d.ts \
-  --repository https://github.com/anomalyco/opencode --ref v2.6.3 \
+  --repository https://github.com/anomalyco/opencode --ref v2.6.4 \
   --path packages/desktop/plugins/opencode.d.ts \
-  --out tests/contracts/opencode-plugin-contract.v2.6.3.json
+  --out tests/contracts/opencode-plugin-contract.v2.6.4.json
 ```
 
 ### Full check against the real declarations (optional)
@@ -91,7 +91,7 @@ The manifest can also be validated against the release's JSON schema:
 
 ```bash
 curl -fsSL -o /tmp/opencode/plugin.schema.json \
-  https://raw.githubusercontent.com/anomalyco/opencode/v2.6.3/packages/desktop/plugins/plugin.schema.json
+  https://raw.githubusercontent.com/anomalyco/opencode/v2.6.4/packages/desktop/plugins/plugin.schema.json
 python3 -c 'import json, tomllib, jsonschema; jsonschema.validate(tomllib.load(open("gui/plugin.toml", "rb")), json.load(open("/tmp/opencode/plugin.schema.json")))'
 ```
 
@@ -119,20 +119,20 @@ Native OpenCode Desktop loads the GUI part in two ways, and neither is a remote 
 - **Package route.** The package is configured in the config of Desktop's **own** server on the Desktop machine (`opencode plugin add github:wink-/opencode-sidebar-dividers` there, or that machine's global `opencode.jsonc`). Desktop asks that server for the plugin and reads the files from the local disk. Only the machine's global config counts.
 - **Folder route.** A copy of `gui/` under `<data>/plugins/opencode-sidebar-dividers/`, or `opencode-desktop --plugin-dir <folder>` for one launch. No OpenCode server is needed.
 
-**A window attached to a remote server (such as `opencode.streetcats.tech`) never loads package GUI plugins from it.** Desktop v2.6.3 discovers them from its own local server only and logs, once per remote server: "GUI plugins on remote servers are not supported; only local sidecar GUI plugins run in OpenCode Desktop."
+**A window attached to a remote server (such as `opencode.streetcats.tech`) never loads package GUI plugins from it.** Desktop (v2.6.3 and v2.6.4) discovers them from its own local server only and logs, once per remote server: "GUI plugins on remote servers are not supported; only local sidecar GUI plugins run in OpenCode Desktop."
 
-The section can still appear in such a window when the GUI part is installed locally: the `sidebar.section` slot receives the server the window shows, and the plugin lists that server's sessions. This follows from the v2.6.3 source and has not been verified on a real Desktop.
+The section can still appear in such a window when the GUI part is installed locally: the `sidebar.section` slot receives the server the window shows, and the plugin lists that server's sessions. This follows from the 2.6.4 source (unchanged since 2.6.3) and has not been verified on a real Desktop.
 
 ### Desktop GUI on a remote server (Windows)
 
-1. Download the three files from GitHub into the plugin folder. The repository is public, so nothing needs to be copied from the server. `$rev` and the hashes are those of the 0.1.1 release.
+1. Download the three files from GitHub into the plugin folder. The repository is public, so nothing needs to be copied from the server. `$rev` is the release tag and the hashes are those of the 0.1.2 release, which targets contract 1.22 and needs OpenCode Desktop 2.6.4 or later.
 
    ```powershell
    $dir = "$env:APPDATA\rune-opencode\plugins\opencode-sidebar-dividers"
-   $rev = "da5e87438b1e16529019a116f3af2fcb3569869d"
+   $rev = "v0.1.2"
    $files = @{
-     "plugin.toml" = "dd840705bfc7e23bcbe9997929da7a96481077d8f653b077a7f5dac75b137af1"
-     "init.js"     = "2b858ddaca92736953527a7ad61eb1695f02a84c9b9a820587e265d107cb6142"
+     "plugin.toml" = "7ff88864e3215f252d8912f84bb36bbcb68be8a66e217fdb68cd00a76335cc38"
+     "init.js"     = "896f4a09d6305ecf6980ff32d9db0ff7fc285a1999c74b3c0177db6fc15040c4"
      "model.js"    = "386858f81cda918bfc0f31c045a011e282d46db74707a3b699caded7f3be8851"
    }
    New-Item -ItemType Directory -Force $dir | Out-Null
@@ -165,7 +165,7 @@ The section can still appear in such a window when the GUI part is installed loc
    Desktop reads only `plugin.toml`, `*.js`, `locales/*.json` and `icons/*.svg` from that folder.
 2. Restart OpenCode Desktop. On the first run it asks you to enable the plugin (it requests no capabilities); choose **Enable**. The prompt returns whenever a file in the folder changes.
 3. Verify. **Settings › Extensions › Plugins** lists `opencode-sidebar-dividers` as Installed and enabled. From a terminal, `opencode-desktop --plugin-index` prints every plugin, where it runs from, its state, and what it contributed. The plugin console shows `[sidebar-dividers] loaded`; after a failure it shows the error, and the plugin's row has **Reload**.
-4. Use it. The left sidebar gets a **SIDEBAR DIVIDERS** section with `+` gap rows (click or right-click), right-click menus on session rows (insert before/after, labeled) and on divider rows (rename, remove), and the `/divider-before` and `/divider-after` commands. Dividers are stored in the app's `dividers` store.
+4. Use it. The left sidebar gets a **SIDEBAR DIVIDERS** section with `+` gap rows (click or right-click), right-click menus on session rows (insert before/after, labeled) and on divider rows (rename, remove), and the `/divider-before` and `/divider-after` commands. In OpenCode Desktop 2.6.4 or later, right-clicking one of the host's own session rows (sidebar, tab strip, Home, header) also offers **Insert divider before / after** and the labeled variants; the dividers then appear in the section. Dividers are stored in the app's `dividers` store.
 
 To update, replace the three files. Do not add a second copy from another source: a local folder outranks a package with the same id, and two packages with one id leave one refused.
 
@@ -173,6 +173,7 @@ To update, replace the three files. Do not add a second copy from another source
 
 ## Known platform limits
 
-- OpenCode Web (the Rune WASM build, v2.6.3) does not load external GUI plugins; it fetches only built-in `plugins/*.psbcpack` packs.
+- OpenCode Web (the Rune WASM build, v2.6.3 and v2.6.4) does not load external GUI plugins; it fetches only built-in `plugins/*.psbcpack` packs.
 - Native OpenCode Desktop does not load package GUI plugins from a remote server; see above.
+- OpenCode Desktop older than 2.6.4 loads the plugin with a warning, because it targets contract 1.22, and has no `session.row` menu. How such a host reports those items was not checked.
 - On this host the TUI part is the only part that renders against the streetcats server directly.

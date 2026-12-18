@@ -10,6 +10,7 @@ module.exports = plugin.defineWindow((ctx) => {
   const Toast = ctx.GetService("Toast")
   const Tabs = ctx.GetService("Tabs")
   const System = ctx.GetService("System")
+  const Servers = ctx.GetService("Servers")
 
   const dividers = Store.Value("dividers", model.defaultState())
   const refresh = ctx.CreateSignal()
@@ -420,16 +421,84 @@ module.exports = plugin.defineWindow((ctx) => {
     },
   })
 
+  function insertBeside(session, position, label) {
+    const scope = serverScope(session.serverId)
+    addDivider(scope, session.id, position, label || "")
+    Toast.Success("Divider inserted", `${position === "before" ? "Before" : "After"} ${session.title || "session"}`)
+  }
+
   function insertForRouted(position, label) {
     const routed = Sessions.Routed()
     if (!routed) {
       Toast.Info("Sidebar dividers", "Open a session first to insert a divider beside it.")
       return
     }
-    const scope = serverScope(routed.serverId)
-    addDivider(scope, routed.id, position, label || "")
-    Toast.Success("Divider inserted", `${position === "before" ? "Before" : "After"} ${routed.title || "session"}`)
+    insertBeside(routed, position, label)
   }
+
+  // The host's own session rows (sidebar, tab strip, Home, and header). Contract 1.22 adds a
+  // `session.row` menu, so a divider can be inserted from the row it will sit beside. The
+  // dividers themselves still render only in this plugin's section: there is no slot between
+  // the host's rows.
+  function sessionById(sessionId) {
+    const direct = Sessions.Get(sessionId)
+    if (direct) return direct
+    try {
+      return Sessions.List({ server: "*" }).find((session) => session.id === sessionId) || null
+    } catch {
+      return null
+    }
+  }
+
+  // Only rows the section lists (root sessions) get the items. An id the app does not hold is
+  // left to the user.
+  function isRootRow(sessionId) {
+    const session = sessionById(sessionId)
+    return !session || !session.parentId
+  }
+
+  function insertBesideRow(sessionId, position, label) {
+    const session = sessionById(sessionId)
+    // A session the app does not hold yet belongs to the server the window shows.
+    insertBeside(session || { id: sessionId, serverId: Servers.Current() || "", title: "" }, position, label)
+  }
+
+  function promptLabeledRow(sessionId, position) {
+    task.spawn(async () => {
+      const session = sessionById(sessionId)
+      const value = await Dialog.PromptAsync({
+        title: `Insert divider ${position} session`,
+        body: (session && session.title) || "Untitled session",
+        placeholder: "Divider label (optional)",
+        confirmLabel: "Insert",
+        cancelLabel: "Cancel",
+      })
+      if (value === null || value === undefined) return
+      insertBesideRow(sessionId, position, value)
+    })
+  }
+
+  /** @type {[string, string, "before" | "after", boolean][]} */
+  const ROW_ITEMS = [
+    ["row-insert-before", "Insert divider before", "before", false],
+    ["row-insert-after", "Insert divider after", "after", false],
+    ["row-insert-labeled-before", "Insert labeled divider before…", "before", true],
+    ["row-insert-labeled-after", "Insert labeled divider after…", "after", true],
+  ]
+  ROW_ITEMS.forEach(([id, title, position, labeled], index) => {
+    ctx.AddMenuItem({
+      menu: "session.row",
+      id,
+      title,
+      // Ascending order. A high range is meant to keep these after the host's own items.
+      order: 900 + index,
+      when: isRootRow,
+      run: (sessionId) => {
+        if (labeled) promptLabeledRow(sessionId, position)
+        else insertBesideRow(sessionId, position, "")
+      },
+    })
+  })
 
   ctx.AddCommand({
     id: "insert-before",

@@ -11,11 +11,14 @@
 // script calls one that is not covered. Refresh it whenever the plugin targets a newer release:
 //
 //   curl -fsSL -o /tmp/opencode/opencode.d.ts \
-//     https://raw.githubusercontent.com/anomalyco/opencode/v2.6.3/packages/desktop/plugins/opencode.d.ts
+//     https://raw.githubusercontent.com/anomalyco/opencode/v2.6.4/packages/desktop/plugins/opencode.d.ts
 //   node tests/tools/extract-contract.mjs /tmp/opencode/opencode.d.ts \
-//     --repository https://github.com/anomalyco/opencode --ref v2.6.3 \
+//     --repository https://github.com/anomalyco/opencode --ref v2.6.4 \
 //     --path packages/desktop/plugins/opencode.d.ts \
-//     --out tests/contracts/opencode-plugin-contract.v2.6.3.json
+//     --out tests/contracts/opencode-plugin-contract.v2.6.4.json
+//
+// Reads the shapes these declarations use: interfaces with type parameters (including defaults
+// such as `<TData = Record<string, any>>`) and `extends` clauses, whose members are inherited.
 
 import { createHash } from "node:crypto"
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs"
@@ -23,7 +26,7 @@ import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const here = dirname(fileURLToPath(import.meta.url))
-const DEFAULT_OUT = resolve(here, "../contracts/opencode-plugin-contract.v2.6.3.json")
+const DEFAULT_OUT = resolve(here, "../contracts/opencode-plugin-contract.v2.6.4.json")
 const GUI_DIR = resolve(here, "../../gui")
 
 // Always covered, so the guard can test `ui.row` against `ui.frame` on its own.
@@ -35,6 +38,7 @@ const SPECS = {
   slot: "SlotSpec",
   command: "CommandSpec",
   slash: "CommandSlash",
+  menuItemSessionRow: "SessionRowMenuItemSpec",
   menuOpen: "MenuOpenSpec",
   menuEntry: "MenuEntry",
   dialogPrompt: "DialogPromptSpec",
@@ -42,7 +46,6 @@ const SPECS = {
   tabOpen: "TabOpenSpec",
   sessionList: "SessionListOptions",
 }
-
 // `plugin.toml` values: the enumerations a manifest may use, from the same declarations.
 const MANIFEST_ENUMS = ["StoreScope", "Capability", "Platform", "Channel"]
 
@@ -65,15 +68,52 @@ function parseArgs(argv) {
   return out
 }
 
-/** Reads declarations: `interface X { ... }` members (name -> [declarations]) and `type X = ...` aliases. */
+/** The index just past a balanced `<…>` group that starts at `text[start]`, or `start`. */
+function afterGenerics(text, start) {
+  if (text[start] !== "<") return start
+  for (let depth = 0, i = start; i < text.length; i++) {
+    if (text[i] === "<") depth++
+    else if (text[i] === ">" && --depth === 0) return i + 1
+  }
+  return start
+}
+
+/** Type parameters with a constraint: `name -> constraint`, from `<K extends A = B, T>`. */
+function typeParams(generics) {
+  const out = new Map()
+  const body = generics.slice(1, -1)
+  const parts = []
+  for (let depth = 0, start = 0, i = 0; i <= body.length; i++) {
+    const ch = body[i]
+    if (ch === "<" || ch === "(") depth++
+    else if (ch === ">" || ch === ")") depth--
+    if ((ch === "," && depth === 0) || i === body.length) {
+      parts.push(body.slice(start, i))
+      start = i + 1
+    }
+  }
+  for (const part of parts) {
+    const m = /^\s*(\w+)(?:\s+extends\s+(.+?))?(?:\s*=\s*.*)?\s*$/.exec(part)
+    if (m && m[2]) out.set(m[1], m[2].trim())
+  }
+  return out
+}
+
+/**
+ * Reads declarations: `interface X<T> extends A, B { ... }` members (name -> [declarations]),
+ * the `extends` bases and constrained type parameters of each interface, and `type X = ...`
+ * aliases.
+ */
 export function parseDeclarations(text) {
   const lines = text.split("\n")
   const header = /^\/\/ OpenCode plugin contract (\d+\.\d+):/.exec(lines[0] || "")
   if (!header) throw new Error("not an OpenCode plugin declaration file (missing the contract header line)")
   const interfaces = new Map()
+  const bases = new Map()
+  const params = new Map()
   const aliases = new Map()
-  const ifaceStart = /^(?:export )?(?:declare )?interface (\w+)(?:<[^>]*>)?\s*\{\s*$/
-  const typeStart = /^(?:export )?(?:declare )?type (\w+)(?:<[^>]*>)? =\s*(.*)$/
+  const ifaceStart = /^(?:export )?(?:declare )?interface (\w+)([^{]*)\{\s*$/
+  const typeStart = /^(?:export )?(?:declare )?type (\w+)/
   const memberStart = /^ {4}(?:readonly )?([A-Za-z_$][\w$]*)\s*(\??)([:([<])/
   let i = 0
   // A declaration ends at the first line that closes with `;` (signatures may wrap).
@@ -91,13 +131,23 @@ export function parseDeclarations(text) {
     return text.replace(/;\s*$/, "")
   }
   for (; i < lines.length; i++) {
-    const t = typeStart.exec(lines[i])
+    const line = lines[i]
+    const t = typeStart.exec(line)
     if (t) {
-      aliases.set(t[1], until(t[2], i + 1))
+      const rest = line.slice(afterGenerics(line, t[0].length))
+      const eq = /^\s*=\s*/.exec(rest)
+      if (eq) aliases.set(t[1], until(rest.slice(eq[0].length), i + 1))
       continue
     }
-    const f = ifaceStart.exec(lines[i])
+    const f = ifaceStart.exec(line)
     if (!f) continue
+    const generics = f[2].slice(0, afterGenerics(f[2], 0))
+    params.set(f[1], typeParams(generics))
+    const ext = /^\s*extends\s+(.+?)\s*$/.exec(f[2].slice(generics.length))
+    bases.set(
+      f[1],
+      ext ? ext[1].split(",").map((base) => base.trim().replace(/<.*>/, "")).filter(Boolean) : [],
+    )
     const members = new Map()
     for (i++; i < lines.length && !/^}/.test(lines[i]); i++) {
       const m = memberStart.exec(lines[i])
@@ -110,14 +160,18 @@ export function parseDeclarations(text) {
     }
     interfaces.set(f[1], members)
   }
-  return { contract: header[1], interfaces, aliases }
+  return { contract: header[1], interfaces, bases, params, aliases }
 }
 
-/** The values of a union of string literals and `number`, following one named alias; otherwise null. */
-function literals(type, aliases) {
+/** The values of a union of string literals and `number`, following type parameters (through their constraint) and one named alias; otherwise null. */
+function literals(type, aliases, params = new Map()) {
   let t = (type || "").trim()
   if (!t) return null
-  if (/^\w+$/.test(t) && aliases.has(t)) t = aliases.get(t)
+  for (let hops = 0; hops < 4 && /^\w+$/.test(t); hops++) {
+    if (params.has(t)) t = params.get(t).trim()
+    else if (aliases.has(t)) t = aliases.get(t).trim()
+    else break
+  }
   const parts = t.replace(/\s+/g, "").split("|").filter(Boolean)
   if (parts.some((p) => p !== "number" && !/^"[^"]*"$/.test(p))) return null
   return { strings: parts.filter((p) => p !== "number").map((p) => p.slice(1, -1)), number: parts.includes("number") }
@@ -139,14 +193,26 @@ export function usedConstructors(dir = GUI_DIR) {
 }
 
 export function extract(text, { ui: used = [], minimum = UI_MINIMUM, specs = SPECS } = {}) {
-  const { contract, interfaces, aliases } = parseDeclarations(text)
+  const { contract, interfaces, bases, params, aliases } = parseDeclarations(text)
   const need = (name) => {
     if (!interfaces.has(name)) throw new Error(`declaration file has no interface ${name}`)
     return interfaces.get(name)
   }
+  // Bases first, then the interface's own members, which replace a base's of the same name.
+  // Each member remembers the interface that declares it, whose type parameters it may use.
+  const inherited = (name, seen = new Set()) => {
+    const out = new Map()
+    if (seen.has(name)) return out
+    seen.add(name)
+    for (const base of bases.get(name) || []) {
+      for (const [member, own] of inherited(base, seen)) if (!out.has(member)) out.set(member, own)
+    }
+    for (const [member, decls] of need(name)) out.set(member, { decls, owner: name })
+    return out
+  }
   const ui = {}
   for (const name of new Set([...minimum, ...used])) {
-    const decls = need(LIBRARY).get(name)
+    const decls = (inherited(LIBRARY).get(name) || {}).decls
     if (!decls) throw new Error(`UiLibrary has no ${name}()`)
     // Each declaration is `(params): ReturnType`; the parameter list ends at the last `)`.
     const params = decls.map((d) => (/^\((.*)\)(?::|$)/.exec(d) || [])[1] || "")
@@ -155,7 +221,7 @@ export function extract(text, { ui: used = [], minimum = UI_MINIMUM, specs = SPE
   }
 
   const services = {}
-  for (const decl of need(CONTEXT).get("GetService") || []) {
+  for (const decl of (inherited(CONTEXT).get("GetService") || { decls: [] }).decls) {
     const m = /^\(name: "(\w+)"\): (\w+)$/.exec(decl)
     if (m) services[m[1]] = m[2]
   }
@@ -164,10 +230,10 @@ export function extract(text, { ui: used = [], minimum = UI_MINIMUM, specs = SPE
   const names = new Set([CONTEXT, ...Object.values(ui).flat(), ...Object.values(services), ...Object.values(specs)])
   const out = {}
   for (const name of [...names].sort()) {
-    const members = need(name)
+    const members = inherited(name)
     const values = {}
-    for (const [member, decls] of members) {
-      const l = literals(propertyType(decls[0]), aliases)
+    for (const [member, { decls, owner }] of members) {
+      const l = literals(propertyType(decls[0]), aliases, params.get(owner))
       if (l) values[member] = l
     }
     out[name] = { members: [...members.keys()], literals: values }

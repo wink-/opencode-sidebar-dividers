@@ -5,13 +5,13 @@ Local OpenCode V2 plugin that inserts, labels, renames, and removes persistent d
 The plugin ships two parts:
 
 - **TUI (`tui.tsx`)** — works in the installed OpenCode CLI TUI v2.6.3. Renders a "Sidebar Dividers" section in `sidebar.content` with the current location's sessions and dividers, supports right-click on those rows (OpenTUI `button === 2`), and exposes palette/slash commands.
-- **GUI (`gui/`)** — Rune GUI plugin (contract 1.21) for OpenCode Desktop: `sidebar.section` slot, pointer-anchored right-click context menu (`Menu.OpenAsync`), dialogs, and `Store.Value` persistence.
+- **GUI (`gui/`)** — Rune GUI plugin (contract 1.22) for OpenCode Desktop 2.6.4 or later: `sidebar.section` slot, insert items in the host's session row menu, pointer-anchored right-click menus (`Menu.OpenAsync`), dialogs, and `Store.Value` persistence.
 
 ## Important limitations
 
 - **OpenCode Web (Rune WASM) v2.6.3 does not load external `./gui-experimental` plugins.** In v2.6.3 the wasm build's sidecar GUI discovery is a no-op and the web app only fetches built-in `plugins/*.psbcpack` packs. The GUI part loads only in native OpenCode Desktop.
 - **Native Desktop loads package GUI plugins from its own local server only.** A window attached to a remote server (such as `opencode.streetcats.tech`) never asks that server for the GUI part; Desktop logs "GUI plugins on remote servers are not supported; only local sidecar GUI plugins run in OpenCode Desktop." and shows nothing. Installing the plugin on the remote server is enough for the TUI only. To get the section in a window on a remote server, copy the `gui/` folder to the Desktop machine: see [Use (OpenCode Desktop)](#use-opencode-desktop--rune-native).
-- **No host session-list row context-menu API exists.** The GUI plugin API has no menu name for sidebar session rows, so the GUI part renders a plugin-owned session list in `sidebar.section`. Right-click works on that list's session rows/gaps and divider rows, not on the host's own session rows.
+- **Dividers cannot be drawn between the host's own rows.** The GUI plugin API has no slot there, so the GUI part renders a plugin-owned session list in `sidebar.section`, with right-click menus on its own session, `+` gap and divider rows. Since contract 1.22 it also adds **Insert divider before / after** (and labeled variants) to the right-click menu of the host's own session rows, in the sidebar, the tab strip, Home, and the header.
 - **TUI has no host session-list slot or native menu primitive.** The TUI part renders a plugin-owned session list in `sidebar.content`; right-click opens a `dialog.select` action chooser. Keyboard commands in `Ctrl+P` and `/divider-*` slash commands provide the same actions.
 - GUI and TUI storage are separate and are not synchronized with each other.
 
@@ -38,7 +38,7 @@ Dividers persist to:
 
 ## Use (OpenCode Desktop / Rune native)
 
-The GUI part adds a **SIDEBAR DIVIDERS** section in the left sidebar: the same session list, `+` gap rows at the top, between every session, and at the bottom, click and right-click menus, labeled and unlabeled dividers, and rename/remove dialogs. Persistence uses the app's `Store` (`dividers` store, outside session data).
+The GUI part adds a **SIDEBAR DIVIDERS** section in the left sidebar: the same session list, `+` gap rows at the top, between every session, and at the bottom, click and right-click menus, labeled and unlabeled dividers, and rename/remove dialogs. Right-clicking one of the host's own session rows (sidebar, tab strip, Home, header) also offers **Insert divider before / after** and the labeled variants; the dividers themselves still appear in this section. Persistence uses the app's `Store` (`dividers` store, outside session data). The GUI part targets contract 1.22, so it needs OpenCode Desktop 2.6.4 or later.
 
 Desktop loads package GUI plugins from its own local server only, so for a window on a remote server use the **local folder route**: copy this repository's `gui/` folder to the Desktop machine as `<data>/plugins/opencode-sidebar-dividers/`, holding `plugin.toml`, `init.js` and `model.js`.
 
@@ -50,7 +50,7 @@ Desktop loads package GUI plugins from its own local server only, so for a windo
 
 Then restart Desktop and choose **Enable** when it asks on the first run. `opencode-desktop --plugin-dir <folder>` runs a folder for one launch without asking, and `opencode-desktop --plugin-index` prints every plugin, where it runs from, its state, and what it contributed.
 
-The section lists the sessions of the server the window shows, so a locally installed GUI part should also cover a remote server's sessions. That follows from the v2.6.3 source and is not yet verified on a real Desktop. Step-by-step Windows instructions: [docs/setup.md](docs/setup.md#desktop-gui-on-a-remote-server-windows).
+The section lists the sessions of the server the window shows, so a locally installed GUI part should also cover a remote server's sessions. That follows from the 2.6.4 source (unchanged since 2.6.3) and is not yet verified on a real Desktop. Step-by-step Windows instructions: [docs/setup.md](docs/setup.md#desktop-gui-on-a-remote-server-windows).
 
 ## Install from GitHub
 
@@ -97,4 +97,4 @@ node tests/test-tui-model.mjs              # TUI model
 /home/ubuntu/.opencode/bin/opencode plugin list
 ```
 
-The GUI harness checks every `ui.*` props object, spec object, service member and enum value against `tests/contracts/opencode-plugin-contract.v2.6.3.json`, which is generated from the release's real `opencode.d.ts`. For the full check, type-check against that file with `node tests/typecheck-gui.mjs --dts <opencode.d.ts>`. `npm run stage:gui` writes a copy-ready GUI folder and zip under `dist/`. See [docs/index.md](docs/index.md) for setup, architecture, status, notes, and log.
+The GUI harness checks every `ui.*` props object, spec object, service member and enum value against `tests/contracts/opencode-plugin-contract.v2.6.4.json`, which is generated from the release's real `opencode.d.ts`. For the full check, type-check against that file with `node tests/typecheck-gui.mjs --dts <opencode.d.ts>`. `npm run stage:gui` writes a copy-ready GUI folder and zip under `dist/`. See [docs/index.md](docs/index.md) for setup, architecture, status, notes, and log.
