@@ -125,20 +125,41 @@ The section can still appear in such a window when the GUI part is installed loc
 
 ### Desktop GUI on a remote server (Windows)
 
-1. Get the GUI folder onto the Windows machine: copy `gui/` from this repository, or take `dist/opencode-sidebar-dividers-gui.zip`, written by `npm run stage:gui` in the repository (not committed).
+1. Download the three files from GitHub into the plugin folder. The repository is public, so nothing needs to be copied from the server. `$rev` and the hashes are those of the 0.1.1 release.
 
    ```powershell
-   New-Item -ItemType Directory -Force "$env:APPDATA\rune-opencode\plugins" | Out-Null
-   Expand-Archive .\opencode-sidebar-dividers-gui.zip -DestinationPath "$env:APPDATA\rune-opencode\plugins" -Force
+   $dir = "$env:APPDATA\rune-opencode\plugins\opencode-sidebar-dividers"
+   $rev = "da5e87438b1e16529019a116f3af2fcb3569869d"
+   $files = @{
+     "plugin.toml" = "dd840705bfc7e23bcbe9997929da7a96481077d8f653b077a7f5dac75b137af1"
+     "init.js"     = "2b858ddaca92736953527a7ad61eb1695f02a84c9b9a820587e265d107cb6142"
+     "model.js"    = "386858f81cda918bfc0f31c045a011e282d46db74707a3b699caded7f3be8851"
+   }
+   New-Item -ItemType Directory -Force $dir | Out-Null
+   foreach ($f in $files.Keys) {
+     Invoke-WebRequest "https://raw.githubusercontent.com/wink-/opencode-sidebar-dividers/$rev/gui/$f" -OutFile "$dir\$f"
+   }
+   foreach ($f in $files.Keys) {
+     $h = (Get-FileHash "$dir\$f" -Algorithm SHA256).Hash
+     if ($h -ne $files[$f]) { throw "$f does not match the released file (SHA-256 $h)" }
+     "OK  $f"
+   }
    ```
 
-   The zip already contains the `opencode-sidebar-dividers` folder, so the result is:
+   Expect three `OK` lines; a changed file stops with an error instead of being installed. To update later, replace `$rev` and the three hashes with the new release's. The result is:
 
    ```text
    %APPDATA%\rune-opencode\plugins\opencode-sidebar-dividers\
    ├── init.js
    ├── model.js
    └── plugin.toml
+   ```
+
+   If `dist/opencode-sidebar-dividers-gui.zip` (written by `npm run stage:gui` in the repository, not committed) is already on the Windows machine, this does the same from the folder that holds it:
+
+   ```powershell
+   New-Item -ItemType Directory -Force "$env:APPDATA\rune-opencode\plugins" | Out-Null
+   Expand-Archive .\opencode-sidebar-dividers-gui.zip -DestinationPath "$env:APPDATA\rune-opencode\plugins" -Force
    ```
 
    Desktop reads only `plugin.toml`, `*.js`, `locales/*.json` and `icons/*.svg` from that folder.

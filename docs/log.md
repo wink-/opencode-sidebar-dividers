@@ -30,3 +30,4 @@ status: stable
 ## 2026-12-18
 
 - Released 0.1.1 (`da5e874` on `main`, fast-forwarded from `fix/gui-context-menu`) and moved the streetcats server to it with `opencode plugin update github:wink-/opencode-sidebar-dividers`; `opencode plugin list` shows `da5e874`.
+- The Windows step assumed `dist/opencode-sidebar-dividers-gui.zip` was already on the Desktop machine, and `Expand-Archive` failed there. Replaced it with a download of the three GUI files from the public GitHub repository, pinned to `da5e874` and checked by SHA-256; the URLs were verified to serve the released bytes.
