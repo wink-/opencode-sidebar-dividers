@@ -133,4 +133,5 @@ The GUI harness checks every `ui.*` props object, spec object, service member an
 on Node's type stripping), runs `npm test`, downloads the real OpenCode 2.6.4
 `packages/desktop/plugins/opencode.d.ts` from the `v2.6.4` tag, installs TypeScript temporarily, and runs
 `npm run typecheck:gui -- --dts <downloaded file> --tsc node_modules/typescript/bin/tsc`. The declarations
-are not committed; the contract allowlist is not regenerated or loosened.
+are not committed; the contract allowlist is not regenerated or loosened. The first PR #3 run passed
+([run 50436515566](https://github.com/wink-/opencode-sidebar-dividers/actions/runs/50436515566), 7 s).
