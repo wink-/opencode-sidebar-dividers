@@ -124,14 +124,14 @@ node tests/test-tui-model.mjs              # TUI model
 /home/ubuntu/.opencode/bin/opencode plugin list
 ```
 
-The GUI harness checks every `ui.*` props object, spec object, service member and enum value against `tests/contracts/opencode-plugin-contract.v2.6.4.json`, which is generated from the release's real `opencode.d.ts`. For the full check, type-check against that file with `node tests/typecheck-gui.mjs --dts <opencode.d.ts>`. `npm run stage:gui` writes a copy-ready GUI folder and zip under `dist/`. See [docs/index.md](docs/index.md) for setup, architecture, status, notes, and log.
+The GUI harness checks every `ui.*` props object, spec object, service member and enum value against `tests/contracts/opencode-plugin-contract.v2.6.5.json`, which is generated from the release's real `opencode.d.ts`. For the full check, type-check against that file with `node tests/typecheck-gui.mjs --dts <opencode.d.ts>`. `npm run stage:gui` writes a copy-ready GUI folder and zip under `dist/`. See [docs/index.md](docs/index.md) for setup, architecture, status, notes, and log.
 
 ## CI
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pull requests and pushes to `main` with
 `contents: read` permission. It uses Node 24 (the TUI model test imports `tui/model.ts` directly and relies
-on Node's type stripping), runs `npm test`, downloads the real OpenCode 2.6.4
-`packages/desktop/plugins/opencode.d.ts` from the `v2.6.4` tag, installs TypeScript temporarily, and runs
+on Node's type stripping), runs `npm test`, downloads the real OpenCode 2.6.5
+`packages/desktop/plugins/opencode.d.ts` from the `v2.6.5` tag, installs TypeScript temporarily, and runs
 `npm run typecheck:gui -- --dts <downloaded file> --tsc node_modules/typescript/bin/tsc`. The declarations
 are not committed; the contract allowlist is not regenerated or loosened. The first PR #3 run passed
 ([run 50436515566](https://github.com/wink-/opencode-sidebar-dividers/actions/runs/50436515566), 7 s).

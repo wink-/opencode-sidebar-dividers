@@ -2,6 +2,11 @@
 
 ## 2026-12-19
 
+- Refreshed the contract allowlist at OpenCode 2.6.5: `tests/contracts/opencode-plugin-contract.v2.6.5.json`
+  is regenerated with the repository's own extractor from the `v2.6.5` declarations and replaces the 2.6.4 file.
+  2.6.5 still declares GUI contract 1.22 and its declarations differ from 2.6.4 by one doc-comment line, so all six
+  allowlists are identical, only the recorded ref and SHA-256 change, and `contract` in `gui/plugin.toml` stays
+  1.22. CI now downloads the v2.6.5 declarations for the GUI typecheck. Details in the status document.
 - Added `.github/workflows/ci.yml` (Node 24, `npm test`, real v2.6.4 `opencode.d.ts` download, temporary
   TypeScript 5.7.3, GUI typecheck) with `contents: read` permission. The first PR #3 run passed:
   https://github.com/wink-/opencode-sidebar-dividers/actions/runs/50436515566 (7 s). The declarations are

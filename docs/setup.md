@@ -65,17 +65,17 @@ node tests/test-gui.mjs         # GUI model + a strict mock host (menu, dialog, 
 node tests/test-tui-model.mjs   # TUI model
 ```
 
-The GUI half cannot run on this host, so its tests are strict instead of permissive. `tests/contract.mjs` checks every `ui.*` props object, spec object, service member and enum value against `tests/contracts/opencode-plugin-contract.v2.6.4.json`, an allowlist generated from the release's real declarations. A `ui.*` constructor the allowlist does not cover fails the test.
+The GUI half cannot run on this host, so its tests are strict instead of permissive. `tests/contract.mjs` checks every `ui.*` props object, spec object, service member and enum value against `tests/contracts/opencode-plugin-contract.v2.6.5.json`, an allowlist generated from the release's real declarations. A `ui.*` constructor the allowlist does not cover fails the test.
 
 When the plugin targets a newer OpenCode release, regenerate the allowlist (never edit it by hand) and bump `contract` in `gui/plugin.toml`:
 
 ```bash
 curl -fsSL -o /tmp/opencode/opencode.d.ts \
-  https://raw.githubusercontent.com/anomalyco/opencode/v2.6.4/packages/desktop/plugins/opencode.d.ts
+  https://raw.githubusercontent.com/anomalyco/opencode/v2.6.5/packages/desktop/plugins/opencode.d.ts
 node tests/tools/extract-contract.mjs /tmp/opencode/opencode.d.ts \
-  --repository https://github.com/anomalyco/opencode --ref v2.6.4 \
+  --repository https://github.com/anomalyco/opencode --ref v2.6.5 \
   --path packages/desktop/plugins/opencode.d.ts \
-  --out tests/contracts/opencode-plugin-contract.v2.6.4.json
+  --out tests/contracts/opencode-plugin-contract.v2.6.5.json
 ```
 
 ### Full check against the real declarations (optional)
@@ -91,7 +91,7 @@ The manifest can also be validated against the release's JSON schema:
 
 ```bash
 curl -fsSL -o /tmp/opencode/plugin.schema.json \
-  https://raw.githubusercontent.com/anomalyco/opencode/v2.6.4/packages/desktop/plugins/plugin.schema.json
+  https://raw.githubusercontent.com/anomalyco/opencode/v2.6.5/packages/desktop/plugins/plugin.schema.json
 python3 -c 'import json, tomllib, jsonschema; jsonschema.validate(tomllib.load(open("gui/plugin.toml", "rb")), json.load(open("/tmp/opencode/plugin.schema.json")))'
 ```
 

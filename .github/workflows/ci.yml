@@ -25,15 +25,15 @@ jobs:
       - name: Run the test suites
         run: npm test
 
-      - name: Download OpenCode 2.6.4 plugin declarations
+      - name: Download OpenCode 2.6.5 plugin declarations
         run: |
           curl --fail --location --retry 3 --retry-delay 2 \
-            https://raw.githubusercontent.com/anomalyco/opencode/v2.6.4/packages/desktop/plugins/opencode.d.ts \
-            --output "$RUNNER_TEMP/opencode-2.6.4.d.ts"
-          head -1 "$RUNNER_TEMP/opencode-2.6.4.d.ts"
+            https://raw.githubusercontent.com/anomalyco/opencode/v2.6.5/packages/desktop/plugins/opencode.d.ts \
+            --output "$RUNNER_TEMP/opencode-2.6.5.d.ts"
+          head -1 "$RUNNER_TEMP/opencode-2.6.5.d.ts"
 
       - name: Install TypeScript for the GUI typecheck
         run: npm install --no-save --no-package-lock typescript@5.7.3
 
-      - name: Type-check the GUI against the real 2.6.4 declarations
-        run: npm run typecheck:gui -- --dts "$RUNNER_TEMP/opencode-2.6.4.d.ts" --tsc node_modules/typescript/bin/tsc
+      - name: Type-check the GUI against the real 2.6.5 declarations
+        run: npm run typecheck:gui -- --dts "$RUNNER_TEMP/opencode-2.6.5.d.ts" --tsc node_modules/typescript/bin/tsc
