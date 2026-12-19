@@ -52,8 +52,22 @@ const model = loadCommonJS("../gui/model.js")
   assert.deepEqual(model.listDividers(state, scope).map((d) => d.id), ["d2"])
 
   // A divider whose anchor disappears is reported as unanchored, not lost.
+  const beforeOrphan = model.listDividers(state, scope)
   const orphaned = model.buildRows([{ id: "other", title: "Different", updated: 100 }], model.listDividers(state, scope))
   assert.equal(orphaned.unanchored.length, 1)
+  assert.deepEqual(model.listDividers(state, scope), beforeOrphan)
+  // A hidden/unhidden session follows the same path: the divider state is retained and re-anchors.
+  const restored = model.buildRows(sessions, model.listDividers(state, scope))
+  assert.equal(restored.unanchored.length, 0)
+  assert.ok(restored.rows.some((row) => row.kind === "divider" && row.divider.id === "d2"))
+
+  // Legacy divider state survives normalization unchanged in meaning.
+  const legacy = model.normalizeState({
+    version: 0,
+    scopes: { local: [{ id: "legacy", anchorSessionId: "s1", position: "before", label: " Legacy ", createdAt: 1, extra: "ignored" }] },
+  })
+  assert.equal(legacy.version, 1)
+  assert.deepEqual(model.listDividers(legacy, "local").map((d) => [d.id, d.label]), [["legacy", " Legacy "]])
 
   // Corrupt stored state is repaired.
   assert.deepEqual(model.normalizeState({ scopes: { bad: "x" } }), { version: 1, scopes: {} })

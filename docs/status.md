@@ -42,12 +42,30 @@ Version 0.1.2, contract 1.22 (OpenCode 2.6.4). The TUI part works against the st
 - The tag-pinned download URLs of the install step (`…/v0.1.2/gui/<file>`) serve the three files with the documented SHA-256 values (verified from the server, unauthenticated).
 - The staged zip for 0.1.2 has three entries identical to `gui/` (SHA-256 `92f37b578e9ec913a32b7c8cfd56f361c4a39c07678da2843d3ee1b34a084187`).
 
+## Verified (2026-12-19)
+
+- Against the real OpenCode **2.6.4** plugin declarations (`packages/desktop/plugins/opencode.d.ts`, contract 1.22):
+  `npm test` passes all four suites (contract, package, GUI harness, TUI model), and
+  `node tests/typecheck-gui.mjs --dts <v2.6.4 opencode.d.ts>` reports **0 errors**. The committed
+  allowlist and `gui/plugin.toml` both target contract 1.22; no contract guard was loosened.
+- The model keeps a divider whose anchor session is absent as **unanchored** (state retained), and a
+  restored session re-anchors it. This is the data-model half of the Hide/unhide checklist; the host's
+  actual Hide / "Hide all" presentation is not verified.
+- Divider state is independent of native section/group state: it is keyed by session id in the plugin
+  store, so the automatic pre-2.6.4 manual-groups→sections migration does not rewrite it. The visual
+  result of that migration on Desktop is not verified.
+
 ## Not verifiable here
 
 - Native OpenCode Desktop rendering: the Desktop binary is not installed on this host. Not yet seen on a real Desktop: the `sidebar.section` visuals, whether the `ui.frame({ direction: "row" })` rows look like `ui.row` rows, the `Menu.OpenAsync` menus, the enable prompt, and whether a locally installed GUI part lists a remote server's sessions.
 - The `session.row` items on a real Desktop: whether they appear, where the `order` 900 to 903 range places them, and what `run(sessionId)` receives.
+- The 2.6.4 sidebar matrix: Tabs vs Sidebar, Manual vs Recent, project grouping on/off, shared sections with folding and pins, Hide/unhide and "Hide all", and a pre-2.6.4 profile whose manual groups convert to sections. Manual steps:
+  1. On Desktop 2.6.4 or later, install the GUI folder locally as in [Setup](setup.md#desktop-gui-on-a-remote-server-windows), restart, and enable the plugin.
+  2. Switch Tabs ↔ Sidebar and Manual ↔ Recent; toggle project grouping. Confirm the **SIDEBAR DIVIDERS** section and divider rows render without overlapping native section headers, folded badges, or the pinned area.
+  3. Hide a session with a divider, unhide it, and run **Hide all** on Recent. Confirm the divider is retained (shown under **Unanchored** while its session is absent) and re-anchors when the session returns.
+  4. Start with a pre-2.6.4 profile containing manual groups; let Desktop convert them to sections and confirm existing dividers survive and still anchor to their sessions.
+- OpenCode Web (WASM) does not load external GUI packages in v2.6.3 or v2.6.4; a Firefox/Safari Web render pass does not apply to this plugin.
 - TUI mouse right-click delivery via synthetic tmux input (implemented with documented OpenTUI `onMouseDown` + `MouseButton.RIGHT === 2`; palette and keyboard behavior verified).
-- The browser UI cannot load external GUI plugins in v2.6.3 or v2.6.4.
 
 ## Next options
 

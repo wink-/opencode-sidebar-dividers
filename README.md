@@ -15,6 +15,33 @@ The plugin ships two parts:
 - **TUI has no host session-list slot or native menu primitive.** The TUI part renders a plugin-owned session list in `sidebar.content`; right-click opens a `dialog.select` action chooser. Keyboard commands in `Ctrl+P` and `/divider-*` slash commands provide the same actions.
 - GUI and TUI storage are separate and are not synchronized with each other.
 
+## How dividers relate to the OpenCode 2.6.4 sidebar
+
+**Decision: complement, not supersede.** OpenCode 2.6.4's native sidebar owns sections, grouping,
+folding, pins, and Hide. This plugin does not replace or modify those primitives: it contributes a
+separate `sidebar.section` with its own session list and divider rows, plus *Insert divider before /
+after* items in the host's `session.row` menu (contract 1.22). The host still has no slot between its
+own session rows, so the dividers themselves render in the plugin section, not between native rows.
+
+- **Sections, folding, pins, and Hide stay native.** The plugin does not write the host's section or
+  group state and does not draw over native headers, folded count badges, or the pinned area. Native
+  groups→sections migration therefore leaves divider state untouched: dividers are keyed by session id
+  in the plugin's own store (GUI `Store.Value("dividers")`, TUI storage), not by section or group id.
+- **Hide/unhide:** if the host omits a hidden session from `Sessions.List`, its dividers become
+  *unanchored* and are listed under **Unanchored** instead of being deleted; when the session returns
+  they re-anchor. The exact Hide / "Hide all" behavior is not verified on a real Desktop.
+- **Tabs vs Sidebar and Manual/Recent sorts:** the plugin renders its own recent-first session list,
+  independent of the host's sort and project grouping. `sidebar.section` has no surface when the
+  sidebar is hidden (Tabs mode); the `session.row` menu items may still be offered on tab/header rows.
+  Visual alignment with native sections in every mode is not verified.
+
+**Not verified headlessly (no Desktop binary here):** the visual pass in Tabs and Sidebar modes,
+Manual and Recent sorts, project grouping on/off, shared sections with folding and pins, Hide/unhide
+and "Hide all", and a pre-2.6.4 profile whose manual groups convert to sections. Manual steps are in
+[docs/status.md](docs/status.md#not-verifiable-here). OpenCode Web (WASM) does not load external GUI
+packages in 2.6.4, so a Firefox/Safari Web render pass does not apply to this plugin; only native
+Desktop renders it.
+
 ## Use (TUI — works in this environment)
 
 Restart the TUI after installing/reloading. In a session view, the right sidebar shows **Sidebar Dividers**:
