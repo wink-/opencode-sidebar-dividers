@@ -8,6 +8,22 @@ status: stable
 
 # Log
 
+## 2026-12-19
+
+- Verified the plugin against OpenCode 2.6.4 / GUI contract 1.22 for issue #1: `npm test` passes
+  all four suites against the committed 1.22 allowlist, and
+  `node tests/typecheck-gui.mjs --dts <v2.6.4 opencode.d.ts>` reports 0 errors. The contract guard and
+  generated allowlist were not edited or loosened.
+- Documented the complement-vs-supersede decision in the README: native 2.6.4 sections, grouping,
+  folding, pins, and Hide stay authoritative; the plugin adds a separate `sidebar.section` and
+  `session.row` insert items, with dividers keyed by session id in its own store. The pre-2.6.4
+  manual-groups→sections migration therefore leaves divider state untouched.
+- Added model coverage for hidden/unhidden anchor behavior (unanchored state retained and re-anchored)
+  and for legacy divider state surviving normalization. Recorded the Desktop visual matrix as not
+  verified headlessly, with manual steps in `docs/status.md`.
+- Did not update the streetcats server's installed plugin, change live sessions/config, or modify
+  anomalyco upstream.
+
 ## 2026-12-17
 
 - Initialized repository on branch `feature/session-dividers`.
