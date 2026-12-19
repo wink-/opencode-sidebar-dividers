@@ -44,6 +44,11 @@ Version 0.1.2, contract 1.22 (OpenCode 2.6.4). The TUI part works against the st
 
 ## Verified (2026-12-19)
 
+- GitHub Actions CI (PR #3, run
+  https://github.com/wink-/opencode-sidebar-dividers/actions/runs/50436515566): Node 24, `npm test` passed,
+  the real v2.6.4 `opencode.d.ts` was downloaded from the release tag, TypeScript 5.7.3 was installed
+  temporarily, and `npm run typecheck:gui` passed; the job completed successfully in 7 s. Workflow:
+  [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), permissions `contents: read`.
 - Against the real OpenCode **2.6.4** plugin declarations (`packages/desktop/plugins/opencode.d.ts`, contract 1.22):
   `npm test` passes all four suites (contract, package, GUI harness, TUI model), and
   `node tests/typecheck-gui.mjs --dts <v2.6.4 opencode.d.ts>` reports **0 errors**. The committed

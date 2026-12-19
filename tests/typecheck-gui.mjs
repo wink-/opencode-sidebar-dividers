@@ -4,10 +4,10 @@
 //   node tests/typecheck-gui.mjs --dts <opencode.d.ts> [--tsc <typescript/bin/tsc>]
 //
 // The declarations are not kept in this repository. Download the ones for the release the plugin
-// targets (the verified release is recorded in tests/contracts/opencode-plugin-contract.v2.6.3.json):
+// targets (the verified release is recorded in tests/contracts/opencode-plugin-contract.v2.6.4.json):
 //
 //   curl -fsSL -o /tmp/opencode/opencode.d.ts \
-//     https://raw.githubusercontent.com/anomalyco/opencode/v2.6.3/packages/desktop/plugins/opencode.d.ts
+//     https://raw.githubusercontent.com/anomalyco/opencode/v2.6.4/packages/desktop/plugins/opencode.d.ts
 //
 // This is the check that found `onContextMenu` on `ui.row` (TS2769: no overload matches this call).
 // The default tests cover the same contract without TypeScript, through the allowlist.

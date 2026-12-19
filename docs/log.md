@@ -10,6 +10,10 @@ status: stable
 
 ## 2026-12-19
 
+- Added `.github/workflows/ci.yml` (Node 24, `npm test`, real v2.6.4 `opencode.d.ts` download, temporary
+  TypeScript 5.7.3, GUI typecheck) with `contents: read` permission. The first PR #3 run passed:
+  https://github.com/wink-/opencode-sidebar-dividers/actions/runs/50436515566 (7 s). The declarations are
+  not committed; the contract allowlist is unchanged.
 - Verified the plugin against OpenCode 2.6.4 / GUI contract 1.22 for issue #1: `npm test` passes
   all four suites against the committed 1.22 allowlist, and
   `node tests/typecheck-gui.mjs --dts <v2.6.4 opencode.d.ts>` reports 0 errors. The contract guard and
