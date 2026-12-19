@@ -65,7 +65,7 @@ The GUI half cannot run on this host, so its tests are strict where a mock would
 | File | Role |
 | --- | --- |
 | `tests/contract.mjs` | Guard the GUI harness routes every `ui.*` props object, spec object, service member and enum value through. An unknown key, or a `ui.*` constructor the allowlist does not cover, fails the test with the plugin's call site. |
-| `tests/contracts/opencode-plugin-contract.v2.6.4.json` | The allowlist: member names and string-literal unions generated from the v2.6.4 `opencode.d.ts`, with its repository, ref and SHA-256. Not edited by hand. |
+| `tests/contracts/opencode-plugin-contract.v2.6.5.json` | The allowlist: member names and string-literal unions generated from the v2.6.5 `opencode.d.ts`, with its repository, ref and SHA-256. Not edited by hand. |
 | `tests/tools/extract-contract.mjs` | Writes the allowlist from a release's declarations. |
 | `tests/test-gui.mjs` | GUI model tests and the strict mock host (insert, rename, remove, restart persistence). |
 | `tests/test-contract.mjs` | The guard and the extractor, on a miniature declaration file and on the committed allowlist. |

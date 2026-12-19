@@ -1,9 +1,9 @@
 {
   "contract": "1.22",
   "source": {
-    "sha256": "6c2962d6e881f6acfca10970ed3167be60e738413fc3e63c4914378df43fe079",
+    "sha256": "3aad07177f5406f345fbeafc5d55ca5c70e2f12b75fa912c764498d78299b14b",
     "repository": "https://github.com/anomalyco/opencode",
-    "ref": "v2.6.4",
+    "ref": "v2.6.5",
     "path": "packages/desktop/plugins/opencode.d.ts"
   },
   "context": "WindowContext",

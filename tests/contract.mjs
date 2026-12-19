@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-export const CONTRACT_FILE = resolve(dirname(fileURLToPath(import.meta.url)), "contracts/opencode-plugin-contract.v2.6.4.json")
+export const CONTRACT_FILE = resolve(dirname(fileURLToPath(import.meta.url)), "contracts/opencode-plugin-contract.v2.6.5.json")
 
 /** @param {string} where - the plugin's call site, such as `gui/init.js:251`. */
 export function loadContract(file = CONTRACT_FILE) {

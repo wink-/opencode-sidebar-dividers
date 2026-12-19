@@ -49,6 +49,15 @@ Version 0.1.2, contract 1.22 (OpenCode 2.6.4). The TUI part works against the st
   the real v2.6.4 `opencode.d.ts` was downloaded from the release tag, TypeScript 5.7.3 was installed
   temporarily, and `npm run typecheck:gui` passed; the job completed successfully in 7 s. Workflow:
   [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), permissions `contents: read`.
+- Against the real OpenCode **2.6.5** plugin declarations (contract 1.22, as in 2.6.4): the allowlist regenerated
+  with `tests/tools/extract-contract.mjs`, `tests/contracts/opencode-plugin-contract.v2.6.5.json`, replaces the
+  2.6.4 file and is identical to it in all six allowlists (context 13, ui 6, services 43, specs 10, interfaces 58,
+  manifest 1); only the recorded ref and SHA-256 differ, and that SHA-256 is the one of the v2.6.5 declarations.
+  Before the regeneration, the same extractor reproduced the committed 2.6.4 file byte for byte. The v2.6.5
+  `opencode.d.ts` differs from the v2.6.4 one by one doc-comment line, and `plugin.schema.json` is byte-identical.
+  `npm test` passes all four suites against the regenerated file, `node tests/typecheck-gui.mjs --dts <v2.6.5
+  opencode.d.ts>` with TypeScript 5.7.3 reports **0 errors**, and `gui/plugin.toml` (contract 1.22) validates
+  against the v2.6.5 `plugin.schema.json`. `contract` in `gui/plugin.toml` is unchanged.
 - Against the real OpenCode **2.6.4** plugin declarations (`packages/desktop/plugins/opencode.d.ts`, contract 1.22):
   `npm test` passes all four suites (contract, package, GUI harness, TUI model), and
   `node tests/typecheck-gui.mjs --dts <v2.6.4 opencode.d.ts>` reports **0 errors**. The committed
